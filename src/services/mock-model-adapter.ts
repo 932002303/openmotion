@@ -6,7 +6,7 @@ import type { Modality, Model } from '../../shared/gateway.ts';
 import { generationOptions } from '../../shared/generation-options.ts';
 import {
   GatewayError,
-  OUTCOME_UNKNOWN_CODES,
+  buildGatewayPollError,
   normalizeGatewayErrorMessage,
   type GatewayBillingSummary,
   type GatewayCallContext,
@@ -497,7 +497,12 @@ export class MockModelGateway implements PlatformModelGateway {
       return {
         remoteTaskId: task.remoteTaskId,
         status: 'cancelled',
-        error: { code: 'cancelled', message: 'Mock task was cancelled', retryable: false },
+        error: buildGatewayPollError({
+          modality: input.modality,
+          code: 'cancelled',
+          message: 'Mock task was cancelled',
+          retryable: false,
+        }),
       };
     }
 
@@ -505,12 +510,11 @@ export class MockModelGateway implements PlatformModelGateway {
       return {
         remoteTaskId: task.remoteTaskId,
         status: 'failed',
-        error: {
+        error: buildGatewayPollError({
+          modality: input.modality,
           code: task.failCode,
-          message: normalizeGatewayErrorMessage(task.failCode),
           retryable: false,
-          outcomeUnknown: OUTCOME_UNKNOWN_CODES.has(task.failCode),
-        },
+        }),
       };
     }
 

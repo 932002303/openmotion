@@ -72,6 +72,8 @@ export interface GatewayTaskError {
   readonly message: string;
   readonly retryable?: boolean;
   readonly outcomeUnknown?: boolean;
+  /** The remote task has settled: querying it again returns this same error, even when the outcome is unknown. */
+  readonly remoteTerminal?: boolean;
 }
 
 export interface GatewayTaskPollResult {
@@ -168,7 +170,7 @@ export const GATEWAY_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   media_execution_unknown:
     'OpenDesign could not confirm whether this request ran, so it was not resubmitted. Inspect the original task before retrying.',
   audio_outcome_unknown:
-    'OpenDesign could not confirm the audio task outcome, so it was not resubmitted. Inspect the original task before retrying.',
+    'OpenDesign could not confirm whether this audio was generated. The original task has ended and cannot be checked again. Generate again to create a new request.',
   provider_error:
     'The model provider could not complete this request. Try again later or choose another model.',
   asr_provider_unconfigured:
@@ -209,6 +211,25 @@ export function normalizeGatewayErrorMessage(code?: string, status?: number): st
   if (status === 403) return GATEWAY_ERROR_MESSAGES.forbidden_api_key;
   if (status === 429) return GATEWAY_ERROR_MESSAGES.rate_limited;
   return GATEWAY_ERROR_MESSAGES.provider_error;
+}
+
+/**
+ * The media API settles an audio task once and never resubmits it, so querying
+ * a failed or cancelled audio task again returns the same result.
+ */
+export function buildGatewayPollError(input: {
+  modality: Modality;
+  code: string;
+  retryable?: boolean;
+  message?: string;
+}): GatewayTaskError {
+  return {
+    code: input.code,
+    message: input.message ?? normalizeGatewayErrorMessage(input.code),
+    retryable: input.retryable ?? false,
+    outcomeUnknown: OUTCOME_UNKNOWN_CODES.has(input.code),
+    ...(input.modality === 'audio' ? { remoteTerminal: true } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------

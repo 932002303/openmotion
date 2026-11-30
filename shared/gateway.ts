@@ -89,6 +89,10 @@ function confirmedRemoteTerminal(job: GenerationJob): boolean {
     : undefined;
   return Boolean(err && typeof err === 'object' && !Array.isArray(err) && (err as { outcomeUnknown?: unknown }).outcomeUnknown === false);
 }
+/** Shared resume limitation reused across MCP tool descriptions, integration guides and the Studio handbook. */
+export const CLOUD_RESUME_LIMITATION =
+  'Cancelled jobs, confirmed remote failures and failed Cloud audio tasks cannot resume.';
+
 /** Earlier adapters recorded a Cloud-confirmed failure/cancellation only in the error message. */
 export function legacyRemoteTerminal(job: GenerationJob): boolean {
   return /^OpenDesign Cloud task (failed|cancelled)\b|^Account media task failed\./.test(job.error ?? '');
