@@ -17,7 +17,7 @@ import { gatewayRequest, type CloudApiError } from './gatewayClient';
 import { notifyProvidersChanged } from './useProviderDirectory';
 import { clearPrivateSwrCache, setPrivateSwrIdentity } from './swrCache';
 import { markAuthenticatedSession } from './authRecoveryStore';
-import { activeAccountOffer, buildSubscriptionUrl, DEFAULT_CONSOLE_URL, MULTIMODAL_CAPABILITIES } from './accountOffer';
+import { activeAccountOffer, buildSubscriptionUrl, DEFAULT_CONSOLE_URL, MULTIMODAL_CAPABILITIES, subscriptionEntryId } from './accountOffer';
 import { BLACK_FRIDAY_CAMPAIGN, blackFridayActive, useBlackFridayActive } from './campaignAttribution';
 import { suppressOneTapAfterConfirmedLogout } from './googleOneTap';
 import { ModelAvatar, SettingsError, SettingsLoading } from './settingsPrimitives';
@@ -558,9 +558,13 @@ export function AccountSettings({ subscription = false, openProviders }: { subsc
         expectedAppUserId: account?.appUserId ?? null,
       });
     const open = (event: MouseEvent<HTMLAnchorElement>) => {
-      const targetUrl = buildUrl();
-      if (event.detail === 0 && event.button === 0) event.currentTarget.href = targetUrl;
+      if (event.detail === 0 && event.button === 0) event.currentTarget.href = buildUrl();
+      // The address this click opens: prepared on pointer down, or just above for keyboard activation. The click reports
+      // its od_entry_id so the click joins the Pricing visit and payment.
+      const targetUrl = event.currentTarget.href;
+      const entryId = subscriptionEntryId(targetUrl);
       tracking.reportSettingsClick('account', element, {
+        ...(entryId ? { entry_id: entryId } : {}),
         ...(element === 'view_plans' && blackFridayActive() ? { campaign_id: BLACK_FRIDAY_CAMPAIGN } : {}),
       });
       if (isDesktopApp() && (event.button === 0 || event.button === 1)) {

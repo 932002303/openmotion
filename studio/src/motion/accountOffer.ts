@@ -64,6 +64,20 @@ export function buildSubscriptionUrl(
   return url.href;
 }
 
+/**
+ * The `od_entry_id` carried by a subscription address from `buildSubscriptionUrl` (direct or through the upgrade handoff).
+ * Every call mints a fresh id, so a click reports the id of the address it actually opens as `entry_id`; that joins the
+ * OpenMotion click to the Pricing visit and payment AMR attributes to it.
+ */
+export function subscriptionEntryId(href: string | null | undefined): string | undefined {
+  if (!href) return undefined;
+  try {
+    return new URL(href, DEFAULT_CONSOLE_URL).searchParams.get('od_entry_id') || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function activeAccountOffer(now = Date.now(), offer = ACCOUNT_OFFER) {
   if (!offer || now < Date.parse(offer.startsAt)) return null;
   return offer.endsAt === undefined || now <= Date.parse(offer.endsAt) ? offer : null;

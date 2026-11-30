@@ -3,7 +3,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import type { GatewayStatus, Model, ProviderState } from '../../../shared/gateway';
 import { useI18n } from '../i18n/I18n';
 import { RemixIcon } from '../icons/RemixIcons';
-import { buildSubscriptionUrl } from './accountOffer';
+import { buildSubscriptionUrl, subscriptionEntryId } from './accountOffer';
 import { markExternalCheckoutPending } from './entitlementModalBus';
 import * as tracking from './pageTracking';
 
@@ -49,8 +49,9 @@ export function CloudEmptyModelsNotice({
     if (event.detail === 0 && event.button === 0) {
       event.currentTarget.href = buildSubscriptionUrl(consoleUrl, 'openmotion_manage_subscription');
     }
-    markExternalCheckoutPending('studio_free_gate');
-    tracking.reportSettingsClick('provider_detail', 'view_plans');
+    const entryId = subscriptionEntryId(event.currentTarget.href);
+    markExternalCheckoutPending('studio_free_gate', entryId);
+    tracking.reportSettingsClick('provider_detail', 'view_plans', entryId ? { entry_id: entryId } : {});
   };
   const actions = <>
     <a

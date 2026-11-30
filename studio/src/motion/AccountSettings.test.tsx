@@ -13,8 +13,10 @@ const hooks = vi.hoisted(() => ({
   summary: undefined as unknown,
   tokens: [] as PersonalAccessTokenRecord[],
   request: vi.fn(),
+  settingsClick: vi.fn(),
 }));
 vi.mock('./gatewayClient', () => ({ gatewayRequest: hooks.request }));
+vi.mock('./pageTracking', async importOriginal => ({ ...await importOriginal<typeof import('./pageTracking')>(), reportSettingsClick: hooks.settingsClick }));
 vi.mock('./useProviderDirectory', () => ({ notifyProvidersChanged: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
@@ -316,10 +318,13 @@ it('passes a fresh subscription entry on ordinary and middle clicks without acco
     expect(Date.parse(at)).toBeGreaterThanOrEqual(before);
     expect(Date.parse(at)).toBeLessThanOrEqual(Date.now());
     ids.add(params.get('od_entry_id')!);
+    // The click reports the id of the address it opens, so the click joins the Pricing visit and payment.
+    expect(hooks.settingsClick).toHaveBeenLastCalledWith('account', 'manage_subscription', expect.objectContaining({ entry_id: params.get('od_entry_id') }));
   }
   expect(ids.size).toBe(3);
   await act(async () => { link.click(); });
   expect(ids.has(new URL(link.href).searchParams.get('od_entry_id')!)).toBe(false);
+  expect(hooks.settingsClick).toHaveBeenLastCalledWith('account', 'manage_subscription', expect.objectContaining({ entry_id: new URL(link.href).searchParams.get('od_entry_id') }));
   expect(link.target).toBe('_blank'); expect(link.rel).toBe('noreferrer');
 });
 
