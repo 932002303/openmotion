@@ -400,8 +400,13 @@ it.each([
 ])('keeps the signed-in Default models view unchanged with $name', async ({ models, emptyGuide }) => {
   resetAccountSummaryCacheForTest();
   setCachedCloudDisklessMode(true);
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (String(url).includes('models/catalog')) return Response.json({ provider: 'opendesign', mode: 'opendesign', defaults: {}, models });
+  let defaults = {};
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (String(url).includes('models/defaults') && init?.method === 'PUT') {
+      defaults = JSON.parse(String(init.body));
+      return Response.json({});
+    }
+    if (String(url).includes('models/catalog')) return Response.json({ provider: 'opendesign', mode: 'opendesign', defaults, models });
     if (String(url).includes('account/summary')) {
       return Response.json({ authenticated: true, authMode: 'oidc', user: { id: 'u1', email: 'ada@example.test', displayName: 'Ada' }, billing: { plan: 'plus' } });
     }
@@ -422,7 +427,19 @@ it.each([
     const main = host.querySelector('.om-settings-main')!;
     expect(main.querySelector('[data-guest-auth-guide="true"]')).toBeNull();
     expect(Boolean(main.querySelector('[data-empty-models="true"]'))).toBe(emptyGuide);
-    expect(main.querySelectorAll('button[aria-label="选择模型"]')).toHaveLength(3);
+    const triggers = main.querySelectorAll<HTMLButtonElement>('button[aria-label="选择模型"]');
+    expect(triggers).toHaveLength(3);
+    expect(triggers[0]!.textContent?.trim()).toBe('选择模型');
+    if (models.length) {
+      await act(async () => triggers[0]!.click());
+      const modelChoice = document.querySelector<HTMLButtonElement>('.om-model-choice-list button');
+      expect(modelChoice).not.toBeNull();
+      await act(async () => modelChoice!.click());
+      expect(triggers[0]!.textContent?.trim()).toBe(previewModel.label);
+      expect(triggers[0]!.getAttribute('aria-label')).toBe(previewModel.label);
+      expect(triggers[1]!.getAttribute('aria-label')).toBe('选择模型');
+      expect(triggers[1]!.textContent?.trim()).toBe('选择模型');
+    }
   } finally {
     resetAccountSummaryCacheForTest();
   }

@@ -234,7 +234,7 @@ describe('Cloud Phase 1 feature gates', () => {
     expect(emptyGuideButtons).not.toContain('Model gateway');
 
     // ModelSwitcher popover inside Default models also omits the Model gateway footer button.
-    const chooseBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Select model"]')!;
+    const chooseBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Choose model"]')!;
     await act(async () => chooseBtn.click());
     const popoverButtons = [...document.querySelectorAll('.om-model-picker button')].map(btn => btn.textContent?.trim());
     expect(popoverButtons).not.toContain('Model gateway');

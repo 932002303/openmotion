@@ -434,6 +434,7 @@ function WorkspaceFrameInner({ children, waitForSaves, projectId, sessionId, blo
     saveAuthPendingDraft({
       action: intent.action,
       templateId: intent.templateId,
+      projectId: intent.projectId,
       instruction: intent.instruction,
       idempotencyKey: intent.idempotencyKey,
       returnTo,
@@ -442,7 +443,7 @@ function WorkspaceFrameInner({ children, waitForSaves, projectId, sessionId, blo
     if (cloudWeb && !isDesktopApp() && hasEntitlementModalListeners()) {
       openEntitlementModal({
         mode: 'guest',
-        hookId: intent.action === 'use_template' ? 'template_use' : 'header_signin',
+        hookId: intent.action === 'use_template' || intent.action === 'open_template_project' ? 'template_use' : 'header_signin',
         returnTo,
       });
       return;
@@ -455,6 +456,9 @@ function WorkspaceFrameInner({ children, waitForSaves, projectId, sessionId, blo
     }
   }, [cloudWeb]);
   const resumePendingDraft = useCallback(async (draft: AuthPendingDraft): Promise<boolean> => {
+    if (draft.action === 'open_template_project') {
+      return draft.projectId ? workspace.open('projects', draft.projectId) : false;
+    }
     if (draft.action === 'use_template' && draft.templateId) {
       return sessionId
         ? workspace.createArtifact(sessionId, draft.templateId, draft.idempotencyKey)
@@ -759,8 +763,8 @@ function WorkspaceFrameInner({ children, waitForSaves, projectId, sessionId, blo
     libraryBusy,
     switchingDisabled,
     guestMode,
-    onGuestTemplateSignIn: (templateId: string, requestId: string) =>
-      startGuestSignIn({ action: 'use_template', templateId, idempotencyKey: requestId }),
+    onGuestTemplateSignIn: (templateId: string, requestId: string, projectId?: string) =>
+      startGuestSignIn({ action: projectId ? 'open_template_project' : 'use_template', templateId, projectId, idempotencyKey: requestId }),
     workspaceError: guestMode && workspace.errorSource === 'connection' ? '' : workspace.error,
     cardPreview,
     libraryTrigger,

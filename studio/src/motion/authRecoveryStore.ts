@@ -19,7 +19,7 @@ export type AuthRecoveryKind = 'auth_required' | 'auth_unavailable';
 
 export interface AuthPendingDraft {
   readonly returnTo: string;
-  readonly action: 'create_project' | 'start_session' | 'use_template' | 'open_editor' | 'save_edit' | 'generic';
+  readonly action: 'create_project' | 'start_session' | 'use_template' | 'open_template_project' | 'open_editor' | 'save_edit' | 'generic';
   readonly idempotencyKey: string;
   readonly templateId?: string;
   readonly instruction?: string;

@@ -687,7 +687,9 @@ export function ExploreBlackFridayHero({ active = true, onExpire }: { active?: b
       return;
     }
 
+    const scroller = heroRef.current?.closest('.om-explore');
     let rafId = 0;
+    let settleTimer: number | undefined;
     let lastTime = performance.now();
     let lastPerspective = -1;
     let lastCamTransform = '';
@@ -777,8 +779,23 @@ export function ExploreBlackFridayHero({ active = true, onExpire }: { active?: b
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    const resume = () => {
+      settleTimer = undefined;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(tick);
+    };
+    const pauseWhileScrolling = () => {
+      if (settleTimer === undefined) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(resume, 160);
+    };
+    scroller?.addEventListener('scroll', pauseWhileScrolling, { passive: true });
+    resume();
+    return () => {
+      scroller?.removeEventListener('scroll', pauseWhileScrolling);
+      window.clearTimeout(settleTimer);
+      window.cancelAnimationFrame(rafId);
+    };
   }, [active, geometry, magi2ModalOpen, visible]);
 
   // Passive wheel listener for kinetic corridor speed nudge; downward scroll while expanded immediately triggers collapse.

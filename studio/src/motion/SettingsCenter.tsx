@@ -207,7 +207,7 @@ function DefaultModels({ openProviders, openAccount, openSignIn }: { openProvide
                         : t(directory.data?.defaults[kind] ? 'Unavailable model' : hasModels ? 'No default selected' : 'No models available')}
                     </p>
                   </div>
-                  <ModelSwitcher capability={kind} label={t('Choose model')} openSettings={openProviders} />
+                  <ModelSwitcher capability={kind} label={model?.label ?? t('Choose model')} openSettings={openProviders} />
                 </div>
               );
             })}

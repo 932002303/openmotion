@@ -31,6 +31,7 @@ vi.mock('./useTemplatePlayback', () => ({
 vi.mock('../design/scenes/ExploreDesignSection', () => ({ ExploreDesignSection: () => null }));
 
 import { BLACK_FRIDAY_CORRIDOR_ARTWORKS } from './blackFridayCorridorArtworks';
+import { ExploreBlackFridayHero } from './ExploreBlackFridayHero';
 import { ExploreBlackFridaySpotlight } from './ExploreBlackFridaySpotlight';
 import { ExploreStudios } from './ExploreStudios';
 import { findModelHub } from './modelHubs';
@@ -189,5 +190,34 @@ it('does not schedule idle requestAnimationFrame loops in ExploreBlackFridaySpot
     expect(rafSpy).not.toHaveBeenCalled();
   } finally {
     rafSpy.mockRestore();
+  }
+});
+
+
+it('defers the corridor animation until Explore scrolling settles', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const request = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(73);
+  const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+  try {
+    act(() => root.render(
+      <I18nProvider initialLocale="en">
+        <div className="om-explore"><ExploreBlackFridayHero /></div>
+      </I18nProvider>,
+    ));
+    const scroller = container.querySelector('.om-explore')!;
+    expect(request).toHaveBeenCalled();
+    request.mockClear();
+    const scroll = () => scroller.dispatchEvent(new Event('scroll'));
+    act(scroll);
+    expect(cancel).toHaveBeenCalledWith(73);
+    act(() => vi.advanceTimersByTime(120));
+    act(scroll);
+    act(() => vi.advanceTimersByTime(120));
+    expect(request).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(40));
+    expect(request).toHaveBeenCalledTimes(1);
+  } finally {
+    request.mockRestore();
+    cancel.mockRestore();
   }
 });

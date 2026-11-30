@@ -479,6 +479,10 @@ export function AssetComposer({ active, studio, draft, setDraft, promptAppliedTo
       catch { /* Keep invalid JSON or conflicting parameters in the local editor until corrected. */ }
     }} />;
   const cloudFreeUpgradeSubmit = Boolean(hostedPlanUpgrade && cloudWeb && hasEntitlementModalListeners());
+  const showImagePromptHint = imageWorkspace && cloudWeb && !cloudGuestSubmit && !hostedPlanUpgrade
+    && Boolean(selected) && !busy && !uploadingReferences && !invalidReferences
+    && !trimmedPromptLength && !featureRule?.promptOptional;
+  const imagePromptHintId = `${promptId}-required`;
   const generate = cloudGuestSubmit ? <Button variant="plain" className="om-button om-creation-submit-button" data-primary
     disabled={busy || uploadingReferences}
     onClick={() => openEntitlementModal({ mode: 'guest', hookId: 'studio_generate' })}>
@@ -492,6 +496,7 @@ export function AssetComposer({ active, studio, draft, setDraft, promptAppliedTo
   </Button> : !imageWorkspace && setupProvider ? <Button variant="plain" className="om-button om-creation-submit-button" data-primary onClick={() => configureProvider(setupProvider)}>
     <RemixIcon name="plug-line" size={19} />{t('Set up to generate')}<RemixIcon name="arrow-right-line" size={18} />
   </Button> : <Button variant="plain" className="om-button om-creation-submit-button" data-primary
+    aria-describedby={showImagePromptHint ? imagePromptHintId : undefined}
     disabled={busy || uploadingReferences || !selected || !promptReady || invalidReferences || Boolean(hostedPlanUpgrade)} onClick={() => {
       if (resolutionCapExceeded) {
         openResolutionUpgrade();
@@ -589,7 +594,11 @@ export function AssetComposer({ active, studio, draft, setDraft, promptAppliedTo
         {setup}
         {!studio?.guestPreview && modelNotice}
       </div>
-      <div className="om-image-submit">{entitlementGate}{generate}</div>
+      <div className="om-image-submit">
+        {entitlementGate}
+        {showImagePromptHint && <p id={imagePromptHintId} className="om-muted">{t('Add a description to generate an image.')}</p>}
+        {generate}
+      </div>
     </>}
     </div>
     {!imageWorkspace && <div className="om-creation-submit">{entitlementGate}{generate}<p className="om-creation-save-note"><RemixIcon name="stack-line" size={13} />{t('Saved automatically to your library')}</p><p className="om-eyebrow om-creation-billing">{t('Model usage is billed to your OpenDesign platform account.')}</p></div>}

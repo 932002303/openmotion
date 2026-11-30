@@ -145,7 +145,7 @@ export function McpTemplateShowcase({ enabled, brandKitEnabled, initialCategory,
     </Tabs>
     <div className="om-mcp-gallery-more">
       <Button variant="plain" className="om-mcp-demo-library" onClick={event => openLibrary(event.currentTarget)}>
-        <span>{t('All 30+ templates')}</span>
+        <span>{t('All templates')}</span>
         <RemixIcon name="arrow-right-line" size={16} />
       </Button>
     </div>

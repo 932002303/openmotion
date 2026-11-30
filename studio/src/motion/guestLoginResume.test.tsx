@@ -131,7 +131,8 @@ function stubSignedInApi({ failures = 1 } = {}) {
     const session = /^\/motion-api\/sessions\/([^/]+)$/.exec(parsed.pathname);
     if (session) return Response.json(sessionsById.get(session[1]!) ?? { id: session[1], artifacts: [] });
     if (parsed.pathname.endsWith('/open')) {
-      const projectId = parsed.searchParams.get('projectId') ?? CREATED;
+      const projectId = /^\/motion-api\/projects\/([^/]+)\/open$/.exec(parsed.pathname)?.[1]
+        ?? parsed.searchParams.get('projectId') ?? CREATED;
       return Response.json({ projectId, revision: 'r2' });
     }
     return Response.json({});
@@ -188,6 +189,31 @@ it('creates exactly one template project after a guest signs in from Open and ed
   expect(api.catalog.projects.map(project => project.id)).toEqual([SAMPLE, CREATED]);
   expect(readAuthPendingDraft()).toBeNull();
   expect(location.pathname).toBe(`/editor/${CREATED}`);
+});
+
+it('signs in from the prepared template recovery button and opens the same project without creating another', async () => {
+  history.replaceState(null, '', '/explore?template=custom-agents');
+  const prepared = { templateId: TEMPLATE.id, projectId: SAMPLE, sessionId: SAMPLE_SESSION, requestId: SAMPLE_SESSION, title: TEMPLATE.title };
+  sessionStorage.setItem('motion.template-handoff.results', JSON.stringify([prepared]));
+  stubGuestApi();
+  await mountApp();
+  const guestApi = vi.mocked(fetch);
+
+  const returnTo = await signInFrom(() =>
+    [...host.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === 'Open this project'));
+  expect(returnTo).toBe('/explore?template=custom-agents');
+  expect(readAuthPendingDraft()).toMatchObject({
+    action: 'open_template_project', projectId: SAMPLE, templateId: TEMPLATE.id, idempotencyKey: SAMPLE_SESSION, autoResume: true,
+  });
+  expect(guestApi.mock.calls.some(([url]) => String(url).endsWith('/open'))).toBe(false);
+
+  const api = await returnFromLogin(returnTo);
+  await settle(() => location.pathname === `/editor/${SAMPLE}`);
+  expect(location.pathname).toBe(`/editor/${SAMPLE}`);
+  const projectActions = api.calls.filter(call => call.method === 'POST' && /^\/motion-api\/(projects|sessions)(\/|$)/.test(call.path));
+  expect(projectActions.map(call => call.path)).toEqual([`/motion-api/projects/${SAMPLE}/open`]);
+  expect(api.createdProjects()).toEqual([]);
+  expect(readAuthPendingDraft()).toBeNull();
 });
 
 it('creates exactly one blank project after a guest signs in from New project, retrying a transient 503', async () => {

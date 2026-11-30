@@ -65,7 +65,11 @@ it('ships a WebP first frame for every clip and prioritizes the leading card', (
     const file = readFileSync(resolve(import.meta.dirname, `../../public${poster}`));
     expect(file.toString('ascii', 8, 12)).toBe('WEBP');
   }
-  expect(host.querySelector('.om-epm-card img')?.getAttribute('fetchpriority')).toBe('high');
+  const cardPreviews = [...host.querySelectorAll<HTMLImageElement>('.om-epm-grid > .om-epm-card img')];
+  expect(cardPreviews[0]?.getAttribute('fetchpriority')).toBe('high');
+  expect(cardPreviews[1]?.getAttribute('src')).toContain('light-shadow-product');
+  expect(cardPreviews[2]?.getAttribute('src')).toContain('epm-spotify-next-level-poster.webp');
+  expect(cardPreviews[3]?.closest('.om-epm-vis')?.classList.contains('is-crop')).toBe(false);
   for (const image of host.querySelectorAll('.om-epm-side img')) {
     expect(image.getAttribute('loading')).toBe('lazy');
     expect(image.getAttribute('fetchpriority')).toBe('low');

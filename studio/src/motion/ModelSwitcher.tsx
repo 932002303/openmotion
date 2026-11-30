@@ -19,7 +19,8 @@ type CloudModelKind = (typeof cloudModelKinds)[number];
 export function ModelSwitcher({ openSettings, capability, label }: { openSettings?: () => void; capability?: ModelKind; label?: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  return <Popover open={open} onOpenChange={setOpen} aria-label={t('Select model')} align="end" className="om-model-picker om-selection-panel" trigger={<Button variant="ghost" className="om-button h-auto" aria-label={t('Select model')} title={t('Select model')}><span>{label || t('Models')}</span><RemixIcon name="arrow-down-s-line" size={12} /></Button>}>
+  const triggerLabel = label || t('Select model');
+  return <Popover open={open} onOpenChange={setOpen} aria-label={t('Select model')} align="end" className="om-model-picker om-selection-panel" trigger={<Button variant="ghost" className="om-button h-auto" aria-label={triggerLabel} title={triggerLabel}><span>{label || t('Models')}</span><RemixIcon name="arrow-down-s-line" size={12} /></Button>}>
     {open && <SettingsSurfaceBoundary><ModelChoices capability={capability} close={() => setOpen(false)} openSettings={openSettings} /></SettingsSurfaceBoundary>}
   </Popover>;
 }

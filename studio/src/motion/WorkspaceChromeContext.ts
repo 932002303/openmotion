@@ -6,8 +6,9 @@ import type { GalleryTemplate } from '../../../shared/catalog';
 import type { McpEntry } from './pageTracking';
 
 export type GuestSignInIntent = {
-  action: 'use_template' | 'create_project' | 'open_editor';
+  action: 'use_template' | 'create_project' | 'open_editor' | 'open_template_project';
   templateId?: string;
+  projectId?: string;
   instruction?: string;
   idempotencyKey?: string;
 };

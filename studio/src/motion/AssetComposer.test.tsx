@@ -345,6 +345,26 @@ it('shows a non-blocking subscription prompt for Free/Go OpenDesign accounts whi
   expect(chrome.openSubscriptionSettings).toHaveBeenCalledTimes(1);
 });
 
+it('explains empty cloud image descriptions and enables generation after text is entered', async () => {
+  const { mediaEditorDestination } = await import('./creativeStudios');
+  const image = { ...cloudImage, mode: 'text-to-image' } as const;
+  const catalog = cloudState([image]);
+  setCachedCloudDisklessMode(true);
+  const studio = { catalog: { catalog, failed: false, retry: vi.fn() }, chooseModel: vi.fn(), remember: vi.fn(),
+    destination: mediaEditorDestination('text-to-image', image.id) };
+  const render = (prompt: string) => root.render(<AssetComposer {...props} draft={{ ...props.draft, model: image.id, prompt }} studio={studio} />);
+  await act(async () => render('   '));
+  const submit = () => container.querySelector<HTMLButtonElement>('.om-creation-submit-button')!;
+  expect(submit().disabled).toBe(true);
+  const hint = document.getElementById(submit().getAttribute('aria-describedby')!);
+  expect(hint?.textContent).toBe('Add a description to generate an image.');
+
+  await act(async () => render('A green plane'));
+  expect(submit().disabled).toBe(false);
+  expect(container.textContent).not.toContain('Add a description to generate an image.');
+  expect(generate).not.toHaveBeenCalled();
+});
+
 it('disables image generation and keeps setup actions in the provider picker', async () => {
   const { mediaEditorDestination, studioDestination } = await import('./creativeStudios');
   const falModel: Model = { ...model, id: 'fal:flux', provider: 'fal', modelId: 'flux', label: 'Flux' };

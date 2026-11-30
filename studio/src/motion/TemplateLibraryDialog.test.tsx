@@ -1508,6 +1508,14 @@ it('retries opening the exact prepared project without creating another one afte
   expect(events('ui_click', { template_action: 'open_edit' })[0].operation_id).toBe(results[0].operation_id);
   expect(new Set(results.map(item => item.handoff_attempt_id)).size).toBe(3);
   expect(results.every(item => item.project_id === 'bd951eb6-bbbc-4942-9507-8f2856ec7d3b')).toBe(true);
+
+  open.mockResolvedValueOnce(true);
+  await act(async () => button('Continue editing this project').click());
+  expect(prepare).toHaveBeenCalledTimes(1);
+  expect(open).toHaveBeenCalledTimes(3);
+  expect(open).toHaveBeenLastCalledWith('bd951eb6-bbbc-4942-9507-8f2856ec7d3b');
+  expect(events('ui_click', { element: 'start_use', template_action: 'open_edit' }).map(item => item.operation_id))
+    .toEqual([results[0].operation_id, results[0].operation_id]);
 });
 
 it('keeps an uncertain real creation result separate from failure and prevents a second creation', async () => {
