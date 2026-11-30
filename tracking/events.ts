@@ -59,7 +59,7 @@ const modelHub = { hub_id: 'slug', hub_video_id: 'slug', signed_in: 'boolean' } 
 // A site campaign shown in the application chrome. entry_id is the od_entry_id placed on the Pricing link of that click,
 // so the click joins the Pricing visit and payment the website attributes to it.
 const entitlementHookIds = ENTITLEMENT_HOOK_IDS;
-const entitlementGateReasons = ['guest_signin', 'plan_locked', 'insufficient_credits', 'quota_exhausted', 'resolution_locked', 'session_expired', 'other'] as const;
+const entitlementGateReasons = ['guest_signin', 'plan_locked', 'insufficient_credits', 'quota_exhausted', 'resolution_locked', 'session_expired', 'resumed_after_signin', 'other'] as const;
 const entitlementAttribution = {
   gate_reason: entitlementGateReasons,
   user_plan: 'code',

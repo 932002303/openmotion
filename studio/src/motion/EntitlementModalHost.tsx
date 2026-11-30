@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { useAccountSummary } from './AccountSettings';
 import { cancelAuthPendingIntent } from './authRecoveryStore';
 import {
   consumeExternalCheckoutPending,
@@ -8,6 +9,7 @@ import {
 } from './entitlementModalBus';
 import { gatewayRequest } from './gatewayClient';
 import { notifyProvidersChanged } from './useProviderDirectory';
+import { clearUpgradeIntent, decideUpgradeResume, peekUpgradeIntent } from './upgradeResume';
 
 const LazyEntitlementPromoModal = lazy(() =>
   import('./EntitlementPromoModal').then(mod => ({ default: mod.EntitlementPromoModal })),
@@ -25,6 +27,18 @@ export function EntitlementModalHost() {
   useEffect(() => {
     return subscribeEntitlementModal(next => setRequest(next));
   }, []);
+
+  // A guest who started signing in from an upgrade surface gets that upgrade step back once the account is known:
+  // Free or Go reopen the upgrade modal for the same surface, Plus and above drop it (see upgradeResume.ts).
+  const { account } = useAccountSummary({ eager: false });
+  useEffect(() => {
+    const intent = peekUpgradeIntent();
+    if (!intent) return;
+    const decision = decideUpgradeResume(account, intent);
+    if (decision.action === 'wait') return;
+    clearUpgradeIntent();
+    if (decision.action === 'resume') setRequest(current => current ?? decision.request);
+  }, [account]);
 
   useEffect(() => {
     const onReturn = () => {
@@ -89,7 +103,10 @@ export function EntitlementModalHost() {
         returnTo={request.returnTo}
         onClose={() => {
           // Dismissing the guest sign-in prompt cancels the login intent saved by the click.
-          if (request.mode === 'guest') cancelAuthPendingIntent();
+          if (request.mode === 'guest') {
+            cancelAuthPendingIntent();
+            clearUpgradeIntent();
+          }
           setRequest(null);
         }}
       />

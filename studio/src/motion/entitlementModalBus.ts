@@ -11,6 +11,8 @@ export type EntitlementGateReason =
   | 'quota_exhausted'
   | 'resolution_locked'
   | 'session_expired'
+  /** The upgrade modal reopened after a guest signed in from an upgrade surface (see upgradeResume.ts). */
+  | 'resumed_after_signin'
   | 'other';
 
 export interface EntitlementAttributionContext {

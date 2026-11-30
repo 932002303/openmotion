@@ -19,6 +19,7 @@ export const ENTITLEMENT_HOOK_IDS = [
   'mcp_oauth',
   'template_prep_ai_media',
   'export_done_upsell',
+  'agent_media_gate',
 ] as const;
 
 export type EntitlementHookId = (typeof ENTITLEMENT_HOOK_IDS)[number];

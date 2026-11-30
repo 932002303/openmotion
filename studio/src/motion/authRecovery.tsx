@@ -6,6 +6,7 @@ import { isDesktopApp, startDesktopBrowserLogin } from '../utils/platformHost';
 import { WORKSPACE_LOCATION_CHANGED } from '../utils/workspaceHistory';
 import { buildLoginUrl } from './AccountSettings';
 import * as tracking from './pageTracking';
+import { clearUpgradeIntent } from './upgradeResume';
 import {
   AUTH_PENDING_DRAFT_CHANGED_EVENT,
   AUTH_RECOVERY_EVENT,
@@ -57,6 +58,8 @@ export function AuthRecoveryNotice({
 
   useEffect(() => {
     if (consumeAuthCancelledFromUrl()) {
+      // The guest declined to sign in, so the upgrade step saved for after sign-in no longer applies.
+      clearUpgradeIntent();
       tracking.reportSettingsClick('account', 'cancel_sign_in');
       setRecovery(null);
       setPendingDraft(readAuthPendingDraft());
