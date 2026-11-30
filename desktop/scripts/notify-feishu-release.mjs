@@ -93,6 +93,25 @@ function classifyCommit(subject) {
   return { bucket: 'other', text: description };
 }
 
+const CHANGELOG_GROUP_LABELS = {
+  zh: {
+    feat: '新增',
+    fix: '修复',
+    improve: '优化',
+    other: '其他',
+    noise: '维护',
+    empty: '例行构建更新',
+  },
+  en: {
+    feat: 'Features',
+    fix: 'Fixes',
+    improve: 'Improvements',
+    other: 'Other',
+    noise: 'Maintenance',
+    empty: 'Routine maintenance build',
+  },
+};
+
 /**
  * Scheme 1: Builds a concise, grouped release changelog from commit history
  * (between last published SHA and HEAD) or an explicit manual `releaseNotes` override.
@@ -102,22 +121,25 @@ export function formatStructuredReleaseChangelog({
   manualNotes = '',
   commitSubject = '',
   maxItems = MAX_CHANGELOG_ITEMS,
+  locale = 'zh',
 } = {}) {
+  const normalizedLocale = locale === 'en' ? 'en' : 'zh';
+  const labels = CHANGELOG_GROUP_LABELS[normalizedLocale];
+
   const trimmedNotes = String(manualNotes ?? '').trim();
   if (trimmedNotes) {
-    const lines = trimmedNotes
+    const cleanedLines = trimmedNotes
       .split(/\r?\n/)
       .map(line => line.trim())
       .filter(Boolean)
       .slice(0, maxItems)
-      .map(line => {
-        const cleaned = line.replace(/^[-*•]\s+/, '');
-        return `• ${escapeLarkMarkdown(cleaned)}`;
-      });
+      .map(line => line.replace(/^[-*•]\s+/, ''));
+    const cardLines = cleanedLines.map(cleaned => `• ${escapeLarkMarkdown(cleaned)}`);
+    const plainLines = cleanedLines.map(cleaned => `- ${cleaned}`);
     return {
-      markdown: lines.join('\n'),
-      plainMarkdown: lines.join('\n'),
-      totalCount: lines.length,
+      markdown: cardLines.join('\n'),
+      plainMarkdown: plainLines.join('\n'),
+      totalCount: cleanedLines.length,
       truncatedCount: 0,
       source: 'manual',
     };
@@ -150,12 +172,12 @@ export function formatStructuredReleaseChangelog({
 
   const primaryCount = buckets.feat.length + buckets.fix.length + buckets.improve.length;
   const orderedGroups = [
-    { key: 'feat', label: '新增', items: buckets.feat },
-    { key: 'fix', label: '修复', items: buckets.fix },
-    { key: 'improve', label: '优化', items: buckets.improve },
-    ...(primaryCount < maxItems ? [{ key: 'other', label: '其他', items: buckets.other }] : []),
+    { key: 'feat', label: labels.feat, items: buckets.feat },
+    { key: 'fix', label: labels.fix, items: buckets.fix },
+    { key: 'improve', label: labels.improve, items: buckets.improve },
+    ...(primaryCount < maxItems ? [{ key: 'other', label: labels.other, items: buckets.other }] : []),
     ...(primaryCount === 0 && buckets.other.length === 0
-      ? [{ key: 'noise', label: '维护', items: buckets.noise }]
+      ? [{ key: 'noise', label: labels.noise, items: buckets.noise }]
       : []),
   ].filter(group => group.items.length > 0);
 
@@ -168,8 +190,8 @@ export function formatStructuredReleaseChangelog({
 
   if (orderedGroups.length === 0) {
     return {
-      markdown: "<font color='grey'>例行构建更新</font>",
-      plainMarkdown: '- 例行构建更新',
+      markdown: `<font color='grey'>${labels.empty}</font>`,
+      plainMarkdown: `- ${labels.empty}`,
       totalCount: 0,
       truncatedCount: 0,
       source: 'empty',
@@ -186,6 +208,9 @@ export function formatStructuredReleaseChangelog({
     const slice = group.items.slice(0, remaining);
     if (slice.length === 0) continue;
 
+    if (plainLines.length > 0) {
+      plainLines.push('');
+    }
     cardLines.push(`**${group.label}**`);
     plainLines.push(`**${group.label}**`);
     for (const item of slice) {
@@ -197,8 +222,12 @@ export function formatStructuredReleaseChangelog({
 
   const truncatedCount = Math.max(0, totalCount - emitted);
   if (truncatedCount > 0) {
-    cardLines.push(`<font color='grey'>其余 ${truncatedCount} 项变更见下方完整对比</font>`);
-    plainLines.push(`_…and ${truncatedCount} more change(s)_`);
+    cardLines.push(
+      normalizedLocale === 'en'
+        ? `<font color='grey'>…and ${truncatedCount} more change(s) in the full comparison below</font>`
+        : `<font color='grey'>其余 ${truncatedCount} 项变更见下方完整对比</font>`,
+    );
+    plainLines.push('', `_…and ${truncatedCount} more change(s)_`);
   }
 
   return {
