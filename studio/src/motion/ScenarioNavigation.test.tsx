@@ -6,6 +6,7 @@ import { scenarioCategories, scenarioDefinitions, type ScenarioId } from '../../
 import { I18nProvider } from '../i18n/I18n';
 import { CreativeNavigation, type CreativeNavigationProps } from './CreativeNavigation';
 import { selectMegaMenuRecentRuns } from './ScenarioMegaMenu';
+import { setCloudFeatureOverridesForTest } from '../utils/cloudFeatures';
 
 vi.mock('./tracking', () => ({ trackMotion: vi.fn() }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -223,4 +224,53 @@ it('deduplicates recent runs per sub-workflow and caps the mega-menu recent stri
 
   expect(visible.map(r => r.id)).toEqual(['r1', 'r3', 'r4']);
   expect(hiddenCount).toBe(2);
+});
+
+function studioSlotLabels() {
+  const slots = [...container.querySelectorAll<HTMLElement>('.om-creative-strip > [data-nav-slot]')];
+  const start = slots.findIndex(slot => slot.hasAttribute('data-studio-start'));
+  return slots.slice(start).map(slot => slot.querySelector<HTMLButtonElement>('button')?.getAttribute('aria-label'));
+}
+
+it('leads the studio group with Game Studio then Motion Studio and keeps every other studio after them', async () => {
+  await renderNav();
+  const labels = studioSlotLabels();
+  expect(labels.slice(0, 3)).toEqual(['Game Studio', 'Motion Studio', 'Design Studio']);
+  expect(labels.filter(label => label === 'Game Studio' || label === 'Motion Studio')).toHaveLength(2);
+  expect(labels).toContain('Cinema Studio');
+});
+
+it('leads with Motion Studio when Game Studio is turned off for the runtime', async () => {
+  setCloudFeatureOverridesForTest({ gameStudio: false });
+  try {
+    await renderNav();
+    const labels = studioSlotLabels();
+    expect(labels.slice(0, 2)).toEqual(['Motion Studio', 'Design Studio']);
+    expect(labels).not.toContain('Game Studio');
+  } finally {
+    setCloudFeatureOverridesForTest(null);
+  }
+});
+
+it('keeps Game, Motion and Design in the wide primary row and moves Cinema Studio under More Studio', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() =>
+    ({ width: 100, height: 32, top: 0, left: 0, right: 100, bottom: 32, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect);
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get() { return this.classList?.contains('om-creative-navigation') ? 5000 : 0; },
+  });
+  try {
+    await renderNav();
+    const slots = [...container.querySelectorAll<HTMLElement>('.om-creative-strip > [data-nav-slot]')];
+    const start = slots.findIndex(slot => slot.hasAttribute('data-studio-start'));
+    const label = (slot: HTMLElement) => slot.querySelector<HTMLButtonElement>('button')?.getAttribute('aria-label');
+    const studios = slots.slice(start);
+    // Every non-studio destination fits; the studio group is capped at three in the primary row.
+    expect(slots.slice(0, start).every(slot => !slot.hasAttribute('data-stowed'))).toBe(true);
+    expect(studios.filter(slot => !slot.hasAttribute('data-stowed')).map(label)).toEqual(['Game Studio', 'Motion Studio', 'Design Studio']);
+    expect(studios.find(slot => label(slot) === 'Cinema Studio')?.hasAttribute('data-stowed')).toBe(true);
+  } finally {
+    Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
+  }
 });

@@ -18,6 +18,13 @@ import { useCloudFeatureEnabled } from '../utils/cloudFeatures';
 import { AudioNavMenu, ImageMegaMenu, VideoMegaMenu, ScenarioMegaMenu, preloadOnIntent, workspaceMenuImports } from './workspaceFeatureImports';
 import { Skeleton } from '../components/ui/Skeleton';
 
+// The top navigation leads with Game Studio, then Motion Studio; the shared catalog order used by Explore, search and MCP is unchanged.
+const navLeadStudios: readonly string[] = ['game', 'motion'];
+const navStudios = [
+  ...navLeadStudios.flatMap(id => creativeStudios.filter(studio => studio.id === id)),
+  ...creativeStudios.filter(studio => !navLeadStudios.includes(studio.id)),
+];
+
 export type CreativeNavigationProps = {
   onChooseStudio: (studio: CreativeStudio, kind?: Modality) => void;
   specialty: TechniqueStudio | null;
@@ -54,7 +61,7 @@ export function CreativeNavigation({ specialty, onChooseStudio, destination, sou
   const hasWorkflows = Boolean(onOpenScenario && onOpenScenarioHub);
   const gameStudioEnabled = useCloudFeatureEnabled('gameStudio');
   const designStudioEnabled = useCloudFeatureEnabled('designStudio');
-  const visibleStudios = creativeStudios.filter(studio =>
+  const visibleStudios = navStudios.filter(studio =>
     (gameStudioEnabled || studio.id !== 'game') && (designStudioEnabled || studio.id !== 'design'),
   );
 
@@ -115,7 +122,7 @@ export function CreativeNavigation({ specialty, onChooseStudio, destination, sou
       if (!available) return;
       const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
       const widths = items.map(item => item.getBoundingClientRect().width);
-      // Keep only the first three studios (Design, Motion, Cinema) in the primary row; place the rest under More.
+      // Keep only the first three studios (Game, Motion, Design) in the primary row; place the rest under More.
       const maxVisible = Math.min(widths.length, studioStart + 3);
       const total = widths.slice(0, maxVisible).reduce((sum, width) => sum + width, 0) + gap * Math.max(0, maxVisible - 1);
       let nextCount = maxVisible;
