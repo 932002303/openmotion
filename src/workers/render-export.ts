@@ -1028,6 +1028,7 @@ export async function processExportRenderJob(
   const startedMs = Date.now();
   let unsubscribeCancel: (() => Promise<void>) | null = null;
   let claimed = false;
+  let verificationFailure: VerificationReport['checks'][number] | undefined;
   let renderReason: ReturnType<typeof classifyRenderFailure> | undefined;
   let failureStage = 'hydrating';
   let failureCode = 'EXPORT_HYDRATION_FAILED';
@@ -1054,7 +1055,8 @@ export async function processExportRenderJob(
       durationMs: params.durationMs,
       technicalCheck: params.technicalCheck,
       ...(params.jobState === 'failed'
-        ? { renderReason, failureStage: params.failureStage, errorCode: params.errorCode }
+        ? { renderReason, failureStage: params.failureStage, errorCode: params.errorCode,
+            verificationCheck: verificationFailure?.name, verificationReason: verificationFailure?.reason }
         : {}),
       userId: actorUserId,
     });
@@ -1440,6 +1442,8 @@ export async function processExportRenderJob(
 
       verificationReport = await verifyFn(outputFilePath, expectation, abortController.signal);
       if (verificationReport.status !== 'passed') {
+        const checkStatus = verificationReport.status === 'blocked' ? 'not_run' : 'failed';
+        verificationFailure = verificationReport.checks.find(check => check.status === checkStatus);
         if (verificationReport.status === 'blocked') {
           failureCode = 'EXPORT_VERIFICATION_BLOCKED';
         }

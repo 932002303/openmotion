@@ -543,6 +543,7 @@ jobs:
             AWS_ARGS+=(--endpoint-url "${RELEASE_S3_ENDPOINT}")
           fi
 
+          bash desktop/scripts/assert-stable-release-head.sh
           shopt -s nullglob
           upload_pids=()
           published_links=()
@@ -626,6 +627,7 @@ jobs:
           fetch-depth: 30
           sparse-checkout: |
             desktop/scripts/notify-feishu-release.mjs
+            desktop/scripts/assert-stable-release-head.sh
             desktop/scripts/publish-github-release.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -733,6 +735,7 @@ jobs:
             fs.writeFileSync("/tmp/mac-final.yml", macFinal, "utf8");
           '
 
+          bash desktop/scripts/assert-stable-release-head.sh
           pub_pids=()
           aws "${AWS_ARGS[@]}" s3 cp /tmp/mac-final.yml "${DEST_PREFIX}/${CHANNEL}-mac.yml" \
             --cache-control "no-cache, max-age=0" \

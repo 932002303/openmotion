@@ -15,7 +15,7 @@ import {
 import { createTracker, deviceContext, uuid, validProperties } from '../tracking/core.ts';
 import { mcpToolNames, omEvents, studioEvents } from '../tracking/events.ts';
 import { createPosthogSender, type PosthogEventIdentity } from '../tracking/node.ts';
-import { type WebLoginStage, type renderFailureReasons, exportFailureCodes, exportFailureStages, toolFailureFields, toolInputFields } from '../tracking/tool-fields.ts';
+import { type WebLoginStage, type renderFailureReasons, verificationCheckNames, type VerificationCheckName, type VerifyFailureReason, exportFailureCodes, exportFailureStages, toolFailureFields, toolInputFields } from '../tracking/tool-fields.ts';
 
 export { CLOUD_ALLOWED_STUDIO_EVENTS, CLOUD_BLOCKED_SURFACE_AREAS, isCloudFullTrackingEnabled };
 
@@ -122,6 +122,8 @@ export interface CloudTrackingHandle {
     jobState: 'completed' | 'failed' | 'cancelled';
     durationMs: number;
     technicalCheck: 'passed' | 'failed' | 'unknown';
+    verificationCheck?: VerificationCheckName;
+    verificationReason?: VerifyFailureReason;
     renderReason?: (typeof renderFailureReasons)[number];
     failureStage?: string | null;
     errorCode?: string | null;
@@ -767,10 +769,15 @@ export function createCloudTracking(
       technicalCheck,
       failureStage,
       renderReason,
+      verificationCheck,
+      verificationReason,
       errorCode,
       userId,
     }) {
       if (!uuid.test(jobId)) return;
+      const checkCode = jobState === 'failed' && failureStage === 'verification'
+        ? verificationCheckNames.find(name => name === verificationCheck)
+        : undefined;
       emitServerEvent({
         event: 'export_result',
         entrypoint: 'worker',
@@ -778,7 +785,8 @@ export function createCloudTracking(
         anonymousId: jobId,
         properties: {
           job_id: jobId,
-          diagnostics_version: 1,
+          diagnostics_version: 2,
+          ...(checkCode ? { check_code: checkCode, ...(verificationReason ? { verification_reason: verificationReason } : {}) } : {}),
           ...(renderReason ? { render_reason: renderReason } : {}),
           job_state: jobState,
           duration_ms: clampDurationMs(durationMs),

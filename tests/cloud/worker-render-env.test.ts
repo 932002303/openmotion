@@ -208,6 +208,11 @@ it('classifies renderer output without retaining private log text', () => {
     ['Failed to launch the browser: listen EACCES 127.0.0.1', 'local_port_denied'],
     ['Chrome cannot start', 'browser_start'],
     ['Error while opening encoder', 'encoder'],
+    ['Page.captureScreenshot timed out', 'screenshot_timeout'],
+    ['net::ERR_NO_BUFFER_SPACE', 'socket_buffer_exhausted'],
+    ['Reached heap limit', 'memory_exhausted'],
+    ['earlier Page.captureScreenshot timed out\n@hf-diagnostic {"version":1,"operation":"render","code":"ENOSPC"}', 'disk_full'],
+    ['@hf-diagnostic {"version":1,"operation":"render","code":"customer-defined-value"}', 'unclassified'],
     ['private process output', 'unclassified'],
   ] as const;
   for (const [log, expected] of cases) assert.equal(classifyRenderFailure(log), expected);
