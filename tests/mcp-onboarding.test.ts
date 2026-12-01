@@ -23,9 +23,9 @@ import { imageFeaturePrompt } from '../shared/image-features.ts';
 import { videoFeatureParameters, videoFeaturePrompt } from '../shared/video-features.ts';
 import { findScenario, scenarioAgentPrompt, scenarioRecipeTools } from '../shared/scenarios.ts';
 
-test('MCP onboarding covers every public domain tool (22 registered) and scenarios only compose real tools', () => {
+test('MCP onboarding covers every public domain tool (24 registered) and scenarios only compose real tools', () => {
   const described = mcpCapabilities.flatMap(capability => [...capability.tools]);
-  assert.equal(phase1Tools.length, 22);
+  assert.equal(phase1Tools.length, 24);
   assert.deepEqual([...new Set(described)].sort(), phase1Tools.map(tool => tool.name).sort());
   for (const capability of mcpCapabilities) assert.equal(new Set(capability.tools).size, capability.tools.length);
 });

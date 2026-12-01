@@ -9,7 +9,9 @@
 export const CLOUD_P1_FEATURES = {
   localAgents: false,
   modelProviders: false,
-  gameStudio: false,
+  gameStudio: true,
+  /** Stage 1 uses read-only cloud catalog + local Agent development; flip to true in Stage 2 for cloud-hosted My Games, social reactions, trailers & SuperAgent runtime. */
+  cloudHostedGames: false,
   workflows: false,
   designStudio: false,
   asr: false,

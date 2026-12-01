@@ -165,6 +165,12 @@ export function createPerRequestMcpServer(options: CreatePerRequestMcpServerOpti
     };
   });
 
+  server.setRequestHandler('resources/templates/list', async () => {
+    return {
+      resourceTemplates: [],
+    };
+  });
+
   server.setRequestHandler('resources/read', async (request) => {
     const content = await readCloudMcpResource(request.params.uri, {
       templatePresentation,

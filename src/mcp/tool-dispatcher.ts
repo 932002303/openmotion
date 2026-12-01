@@ -64,6 +64,12 @@ export interface McpDomainPorts {
     listSkills(auth: AuthContext, args: Record<string, unknown>): Promise<Record<string, unknown>>;
     getSkill(auth: AuthContext, args: Record<string, unknown>): Promise<Record<string, unknown>>;
   };
+  gameCatalog?: {
+    handleCatalog(auth: AuthContext, args: Record<string, unknown>): Promise<Record<string, unknown>>;
+  };
+  gameAssetSearch?: {
+    searchAssets(auth: AuthContext, args: Record<string, unknown>): Promise<Record<string, unknown>>;
+  };
   assets?: {
     handleAssetsUse(
       auth: AuthContext,
@@ -603,6 +609,25 @@ export class McpToolDispatcher {
           throw new CloudError('SERVICE_UNAVAILABLE', 'Catalog service is not wired', { status: 503, applied: false });
         }
         return this.ports.catalog.getSkill(auth, args);
+      }
+
+      case 'openmotion_game_catalog': {
+        requireToolScopes(auth, ['projects:read']);
+        if (!this.ports.gameCatalog) {
+          throw new CloudError('SERVICE_UNAVAILABLE', 'Game catalog service is not wired', { status: 503, applied: false });
+        }
+        return this.ports.gameCatalog.handleCatalog(auth, args);
+      }
+
+      case 'openmotion_game_asset_search': {
+        requireToolScopes(auth, ['assets:read']);
+        if (!this.ports.gameAssetSearch) {
+          throw new CloudError('SERVICE_UNAVAILABLE', 'Game asset search service is not wired', {
+            status: 503,
+            applied: false,
+          });
+        }
+        return this.ports.gameAssetSearch.searchAssets(auth, args);
       }
 
       case 'openmotion_manage_project': {

@@ -63,6 +63,8 @@ const ALLOWED_NATIVE_APP_SCHEMES = new Set([
   'zed:',
   'raycast:',
   'claude:',
+  'workbuddy:',
+  'workbuddy-ai:',
   'tauri:',
   'capacitor:',
 ]);
@@ -785,13 +787,13 @@ function escapeHtml(text: string): string {
 }
 
 const SCOPE_DESCRIPTIONS: Readonly<Record<string, { title: string; detail: string }>> = {
-  'projects:read': { title: '查看工作区中的视频项目', detail: '读取画面、时间轴与版本历史' },
-  'projects:write': { title: '编辑工作区中的视频项目', detail: '修改场景、文案、动画并保存版本' },
-  'assets:read': { title: '读取工作区素材', detail: '访问素材库与项目中的媒体文件' },
+  'projects:read': { title: '查看工作区中的创作项目与目录', detail: '读取游戏/视频模板目录、项目文件与版本历史' },
+  'projects:write': { title: '编辑工作区中的创作项目', detail: '创建和修改项目内容、场景与版本' },
+  'assets:read': { title: '读取工作区素材与免费素材库', detail: '检索免费 2D/3D 素材并访问素材库中的媒体文件' },
   'assets:write': { title: '上传与导入工作区素材', detail: '导入新的图片、音频和视频素材' },
-  'exports:write': { title: '发起视频渲染与导出', detail: '提交导出任务并下载成片' },
-  'media:generate': { title: '调用 AI 模型生成素材', detail: '生成图片、视频、配音和音乐' },
-  'mcp:tools': { title: '通过 MCP 连接 OpenMotion', detail: '在当前 Agent 中调用云端创作工具' },
+  'exports:write': { title: '发起项目渲染与导出', detail: '提交导出任务并下载成片或产物' },
+  'media:generate': { title: '调用 AI 模型生成多模态素材', detail: '生成图片、视频、音效、配音和音乐' },
+  'mcp:tools': { title: '通过 MCP 连接 OpenDesign 云端能力', detail: '在当前 Agent 中调用 OpenGame 与 OpenMotion 云端创作工具' },
 };
 
 interface ConsentPermissionGroup {
@@ -807,8 +809,8 @@ function summarizeConsentScopes(scopes: readonly string[]): ConsentPermissionGro
     remaining.delete('projects:read');
     remaining.delete('projects:write');
     groups.push({
-      title: '查看并编辑当前工作区的视频项目',
-      detail: '读取、创建和修改你在所选工作区中的视频项目与版本历史',
+      title: '查看并编辑当前工作区的创作项目',
+      detail: '读取游戏/视频模板与脚手架目录，并在所选工作区中创建和修改项目与版本历史',
     });
   }
 
@@ -816,8 +818,8 @@ function summarizeConsentScopes(scopes: readonly string[]): ConsentPermissionGro
     remaining.delete('assets:read');
     remaining.delete('assets:write');
     groups.push({
-      title: '读取与导入工作区素材',
-      detail: '访问素材库并上传图片、视频和音频文件',
+      title: '读取、检索与导入工作区素材',
+      detail: '检索 2D/3D 免费素材库，并访问或上传图片、视频和音频文件',
     });
   }
 
@@ -825,8 +827,8 @@ function summarizeConsentScopes(scopes: readonly string[]): ConsentPermissionGro
     remaining.delete('media:generate');
     remaining.delete('exports:write');
     groups.push({
-      title: 'AI 生成素材与渲染导出视频',
-      detail: '调用平台模型生成媒体并发起成片导出',
+      title: 'AI 多模态素材生成与渲染导出',
+      detail: '调用平台模型生成图片、音效、配音和视频素材，并按需发起导出',
     });
   }
 
@@ -929,7 +931,7 @@ export function renderOAuthConsentHtml(input: {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>授权 ${escapeHtml(input.clientName)} — OpenMotion</title>
+  <title>授权 ${escapeHtml(input.clientName)} — OpenDesign</title>
   <link rel="icon" href="/design-system/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/design-system/ui.css">
   <style>
@@ -1251,7 +1253,7 @@ export function renderOAuthConsentHtml(input: {
   <div class="shell">
     <div class="brand-bar">
       <span class="brand-bar-mark">${OPENDESIGN_MARK_SVG}</span>
-      <span>OpenMotion</span>
+      <span>OpenDesign</span>
     </div>
     <main>
       <div class="bridge" aria-hidden="true">
@@ -1263,7 +1265,7 @@ export function renderOAuthConsentHtml(input: {
         </span>
         <span class="bridge-tile bridge-tile-od">${OPENDESIGN_MARK_SVG}</span>
       </div>
-      <h1>授权 ${escapeHtml(input.clientName)} 连接 OpenMotion</h1>
+      <h1>授权 ${escapeHtml(input.clientName)} 连接 OpenDesign 云端 MCP</h1>
       <p class="client-sub">
         ${clientSubHtml}
       </p>
@@ -1285,7 +1287,7 @@ export function renderOAuthConsentHtml(input: {
         <div class="section-title">此应用将获得以下权限</div>
         <ul class="perm-list">${permissionItems}</ul>
         ${input.scopes.length > 0 ? `<details class="scope-details"><summary>查看详细权限标识 (${input.scopes.length})</summary><div class="scope-pills">${rawScopePills}</div></details>` : ''}
-        <div class="note">同意后即可返回 Agent 继续；新建项目自动可用，已有项目需单独授权，可随时在「设置 → 已连接的应用」撤销。</div>
+        <div class="note">同意后即可返回 Agent 继续游戏或视频创作；新建项目自动可用，已有项目需单独授权，可随时在「设置 → 已连接的应用」撤销。</div>
         <div class="actions">
           <button class="ui-button consent-action" type="submit" name="decision" value="deny">拒绝</button>
           <button class="ui-button ui-button--primary consent-action" type="submit" name="decision" value="approve">同意授权</button>

@@ -151,6 +151,7 @@ export function createAccountRoutes(deps: AccountRoutesDeps): Hono<AuthEnv> {
     const auth = getAuthContext(c);
     const info = buildCloudIntegrationInfo({
       publicOrigin: deps.config.APP_PUBLIC_ORIGIN,
+      gamePlayOrigin: deps.config.GAME_PLAY_PUBLIC_ORIGIN,
       version: VERSION,
       workspaceId: auth.workspaceId,
       authMode: deps.config.AUTH_MODE,

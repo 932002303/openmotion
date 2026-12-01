@@ -505,7 +505,10 @@ export function createAuthRoutes(deps: AuthRoutesDeps): Hono<AuthEnv> {
   app.get('/.well-known/oauth-protected-resource', (c) => serveProtectedResourceMetadata(c));
   app.get('/.well-known/oauth-protected-resource/mcp', (c) => serveProtectedResourceMetadata(c));
 
-  app.get('/.well-known/oauth-authorization-server', (c) => {
+  const serveAuthorizationServerMetadata = (c: {
+    json: (data: unknown, status?: 200 | 404) => Response;
+    header: (k: string, v: string) => void;
+  }) => {
     if (oauthCfg.mode !== 'proxy') {
       return c.json(
         {
@@ -518,7 +521,10 @@ export function createAuthRoutes(deps: AuthRoutesDeps): Hono<AuthEnv> {
     }
     c.header('Cache-Control', 'public, max-age=300');
     return c.json(buildAuthorizationServerMetadata(oauthCfg), 200);
-  });
+  };
+
+  app.get('/.well-known/oauth-authorization-server', (c) => serveAuthorizationServerMetadata(c));
+  app.get('/.well-known/oauth-authorization-server/mcp', (c) => serveAuthorizationServerMetadata(c));
 
   // -------------------------------------------------------------------------
   // Browser OIDC Login / Callback / Logout / Me

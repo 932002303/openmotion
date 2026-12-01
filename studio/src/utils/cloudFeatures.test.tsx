@@ -35,11 +35,13 @@ describe('cloudFeatures', () => {
     }
   });
 
-  it('disables all Cloud P1 deferred features when cloud-diskless mode is active', () => {
+  it('applies Stage 1 Cloud feature flags when cloud-diskless mode is active', () => {
     setCachedCloudDisklessMode(true);
     for (const key of allFeatureKeys) {
-      expect(isCloudFeatureEnabled(key)).toBe(false);
+      expect(isCloudFeatureEnabled(key)).toBe(CLOUD_P1_FEATURES[key]);
     }
+    expect(isCloudFeatureEnabled('gameStudio')).toBe(true);
+    expect(isCloudFeatureEnabled('cloudHostedGames')).toBe(false);
   });
 
   it('reads cloud-diskless mode from the injected runtime meta tag', () => {
@@ -47,7 +49,8 @@ describe('cloudFeatures', () => {
     meta.name = 'openmotion-runtime';
     meta.content = 'cloud-diskless';
     document.head.append(meta);
-    expect(isCloudFeatureEnabled('gameStudio')).toBe(false);
+    expect(isCloudFeatureEnabled('gameStudio')).toBe(true);
+    expect(isCloudFeatureEnabled('cloudHostedGames')).toBe(false);
     expect(isCloudFeatureEnabled('workflows')).toBe(false);
     expect(isCloudFeatureEnabled('modelProviders')).toBe(false);
     expect(isCloudFeatureEnabled('customVoiceId')).toBe(false);

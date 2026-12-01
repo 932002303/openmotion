@@ -17,9 +17,9 @@ export const integrationHosts = ['codex', 'claude', 'deepseek', 'chatgpt', 'mcp'
 export type IntegrationHost = typeof integrationHosts[number];
 export const hostNames: Record<IntegrationHost, string> = { codex: 'Codex', claude: 'Claude Code', deepseek: 'DeepSeek Harness', chatgpt: 'ChatGPT', mcp: 'MCP / CLI' };
 export const hostDescriptions: Record<IntegrationHost, string> = {
-  codex: '从 Codex 桌面端或 CLI 出发，把视频创作交给你的 Agent。',
-  claude: '在 Claude Code 里，从参考视频到第一稿，再用对话继续打磨。',
-  deepseek: '在 DeepSeek Harness 中连接创作工具，让长程任务一路做到成片。',
+  codex: '从 Codex 桌面端或 CLI 出发，把游戏与视频创作交给你的 Agent。',
+  claude: '在 Claude Code 里，从模板、素材到可玩原型与成片，用对话一路打磨。',
+  deepseek: '在 DeepSeek Harness 中连接云端创作工具，让长程任务一路做到可玩成品。',
   chatgpt: '通过公开 HTTPS Streamable HTTP MCP 与 OAuth 2.1 在 ChatGPT 云端直接开始创作。',
   mcp: '连接你喜欢的 MCP 客户端，也可以从终端和脚本开始。',
 };
@@ -58,6 +58,7 @@ export type IntegrationInfo = {
   templateSource?: 'repository' | 'hosted' | 'cms' | 'catalog';
   templateEnvironment?: 'dev' | 'prod';
   workspaceId?: string;
+  gamePlayOrigin?: string;
   name: string;
   version: string;
   previewUrl: string;
@@ -69,6 +70,7 @@ export type IntegrationInfo = {
 
 export function buildCloudIntegrationInfo(options: {
   publicOrigin: string;
+  gamePlayOrigin?: string | null;
   version: string;
   workspaceId?: string;
   authMode: 'oidc' | 'dev';
@@ -80,10 +82,12 @@ export function buildCloudIntegrationInfo(options: {
 }): IntegrationInfo {
   const origin = options.publicOrigin.replace(/\/$/, '');
   const mcpUrl = `${origin}/mcp`;
+  const normalizedGamePlayOrigin = options.gamePlayOrigin?.trim().replace(/\/$/, '') || undefined;
   return {
     deployment: { type: 'cloud' },
     templateSource: 'catalog',
     ...(options.workspaceId ? { workspaceId: options.workspaceId } : {}),
+    ...(normalizedGamePlayOrigin ? { gamePlayOrigin: normalizedGamePlayOrigin } : {}),
     name: 'OpenMotion',
     version: options.version,
     previewUrl: origin,
@@ -482,9 +486,9 @@ export function agentGuide(info: IntegrationInfo, host: IntegrationHost) {
       host === 'chatgpt' && !supportsChatgptCloud(info)
         ? manualConnection(info, host, 'en')
         : integrationConfig(info, host).text;
-    return `# OpenMotion · ${hostNames[host]} Cloud MCP Guide
+    return `# OpenDesign (OpenGame & OpenMotion) · ${hostNames[host]} Cloud MCP Guide
 
-OpenMotion — Streamable HTTP MCP workspace for editable motion video projects.
+OpenDesign Cloud MCP — Streamable HTTP workspace for OpenGame local-dev templates/assets/multimodal media and editable OpenMotion video projects.
 
 ## Workspace
 
@@ -541,8 +545,8 @@ ${projectEditExample}
 
 ## Phase 1 Active vs Phase 2 Planned
 
-- **Phase 1 Active**: Projects, versions, revision-checked HTML/CSS/JS edits, S3 CAS assets & 3-way cloud import, templates, skills, unified OpenDesign media generation, and remote-worker MP4 exports.
-- **Phase 2 Planned (\`501 FEATURE_DEFERRED_P2\`)**: Cloud HTML Design Studio (\`openmotion_design_*\`), Workflows / Scenario runs (\`openmotion_assets_use\` with \`action=scenario\` and \`/motion-api/scenarios/*\`), Game Studio (\`openmotion_game_*\` tools are not registered in Cloud P1 and \`/motion-api/games/*\` returns \`501 FEATURE_DEFERRED_P2\`), automated Brand Kit website capture, cloud ASR transcription jobs (manual captions & SRT/VTT import work in P1), and frame-anchored review comments.
+- **Phase 1 Active**: OpenGame Stage 1 read-only official templates & 4 kits catalog (\`openmotion_game_catalog\`), stateless 2D/3D free asset library search (\`openmotion_game_asset_search\`), public guest-accessible game catalog (\`GET /motion-api/games\`), full 21-section OpenGame skill resources (\`openmotion://workflow/game/*\`), unified OpenDesign AI multimodal generation (\`openmotion_media_use\` + \`openmotion_assets_use\`), plus OpenMotion projects, versions, revision-checked HTML/CSS/JS edits, S3 CAS assets & 3-way cloud import, templates, skills, and remote-worker MP4 exports.
+- **Phase 2 Planned (\`501 FEATURE_DEFERRED_P2\`)**: Cloud HTML Design Studio (\`openmotion_design_*\`), Workflows / Scenario runs (\`openmotion_assets_use\` with \`action=scenario\` and \`/motion-api/scenarios/*\`), cloud-hosted Game Studio mutations & sandbox runtime (mutating \`/motion-api/games/*\` endpoints return \`501 FEATURE_DEFERRED_P2\`), automated Brand Kit website capture, cloud ASR transcription jobs (manual captions & SRT/VTT import work in P1), and frame-anchored review comments.
 
 ${reviewCommentsPrompt({ dataDirectory: info.dataDirectory, previewUrl: info.previewUrl })}
 

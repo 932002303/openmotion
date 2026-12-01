@@ -49,54 +49,6 @@
     "cover": "community/uno-com-escada.jpg"
   },
   {
-    "id": "what-the-water-keeps",
-    "title": "What the Water Keeps",
-    "description": "A slow first-person boat ride through eight dreamlike worlds in one night, steering with WASD.",
-    "genre": "story",
-    "style": "3d",
-    "url": "https://what-the-water-keeps.vercel.app/",
-    "author": "@kevin_t_ngo",
-    "postUrl": "https://x.com/kevin_t_ngo/status/2119868968307695818",
-    "model": "Claude Fable 5.2",
-    "views": {
-      "value": 513615,
-      "label": "X 浏览 · 2026-11-20"
-    },
-    "likes": 4278,
-    "postedAt": "Mon Nov 09 19:05:21 +0000 2026",
-    "ipRisk": "无",
-    "embeddable": true,
-    "zh": {
-      "title": "水留下的东西",
-      "description": "第一人称乘小船一夜穿过八个梦境般的场景，WASD 划船转向。"
-    },
-    "cover": "community/what-the-water-keeps.jpg"
-  },
-  {
-    "id": "evensong",
-    "title": "Evensong",
-    "description": "A dark-fantasy souls-like boss fight with roll, block, lock-on and healing flasks.",
-    "genre": "shooter",
-    "style": "3d",
-    "url": "https://evensong-phi.vercel.app/",
-    "author": "@kevin_t_ngo",
-    "postUrl": "https://x.com/kevin_t_ngo/status/2120238844754923874",
-    "model": "Claude Fable 5.2",
-    "views": {
-      "value": 489153,
-      "label": "X 浏览 · 2026-11-20"
-    },
-    "likes": 1801,
-    "postedAt": "Tue Nov 10 19:35:07 +0000 2026",
-    "ipRisk": "玩法模仿魂系（FromSoftware《黑暗之魂》类）Boss 战",
-    "embeddable": true,
-    "zh": {
-      "title": "晚祷",
-      "description": "黑暗奇幻魂系 Boss 战：翻滚、格挡、锁定、喝药。"
-    },
-    "cover": "community/evensong.jpg"
-  },
-  {
     "id": "mirror-earth",
     "title": "Mirror Earth",
     "description": "Pick any real place on Earth and walk, drive or fly a helicopter through it, with live real-world weather; press B to destroy what you look at.",
@@ -240,30 +192,6 @@
       "description": "沙漠战车跑酷：转向、撞击、加速冲过掠夺者，没有任何模型和贴图，全是代码。"
     },
     "cover": "community/maad-maxxing.jpg"
-  },
-  {
-    "id": "gilt-and-gutter",
-    "title": "Gilt & Gutter",
-    "description": "A 1v1 first-person shooter with two playable characters, each with their own weapon.",
-    "genre": "shooter",
-    "style": "3d",
-    "url": "https://gilt-and-gutter.vercel.app/",
-    "author": "@kevin_t_ngo",
-    "postUrl": "https://x.com/kevin_t_ngo/status/2119900487688622171",
-    "model": "Claude Fable 5.2",
-    "views": {
-      "value": 108646,
-      "label": "X 浏览 · 2026-11-20"
-    },
-    "likes": 332,
-    "postedAt": "Mon Nov 09 21:10:36 +0000 2026",
-    "ipRisk": "无",
-    "embeddable": true,
-    "zh": {
-      "title": "镀金与阴沟",
-      "description": "1 对 1 第一人称射击，两名可选角色各有武器。"
-    },
-    "cover": "community/gilt-and-gutter.jpg"
   },
   {
     "id": "papertrails",

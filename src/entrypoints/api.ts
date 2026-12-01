@@ -130,6 +130,7 @@ import { createArchivesRouter } from '../routes/archives.ts';
 import { createAssetRoutes } from '../routes/assets.ts';
 import { createCatalogRoutes } from '../routes/catalog.ts';
 import { createExportRoutes } from '../routes/exports.ts';
+import { createGameCatalogRoutes } from '../routes/games.ts';
 import { createModelRoutes, type MediaJobPort } from '../routes/models.ts';
 import { createOnboardingRoutes } from '../routes/onboarding.ts';
 import { renderCloudInstallGuide } from '../services/cloud-onboarding.ts';
@@ -139,6 +140,8 @@ import { AssetLibraryService } from '../services/asset-library-service.ts';
 import { AssetNamesService } from '../services/asset-names-service.ts';
 import { CatalogService } from '../services/catalog-service.ts';
 import { ExportService } from '../services/export-service.ts';
+import { GameAssetSearchService } from '../services/game-asset-search-service.ts';
+import { GameCatalogService } from '../services/game-catalog-service.ts';
 import { createPlatformModelGateway, GATEWAY_ERROR_MESSAGES, type PlatformModelGateway } from '../services/model-gateway.ts';
 import { ProjectArchiveService } from '../services/project-archive-service.ts';
 import { createOrCloneProject } from '../services/project-creation.ts';
@@ -196,12 +199,13 @@ function normalizeCspOrigin(raw: string | null | undefined): string | null {
  * itself does not need a CSP. Enforce it only after every embedded frame source is listed.
  */
 export function buildStudioDocumentSecurityHeaders(
-  options: { previewOrigin?: string | null; storagePublicOrigin?: string | null } = {},
+  options: { previewOrigin?: string | null; gamePlayOrigin?: string | null; storagePublicOrigin?: string | null } = {},
 ): Record<string, string> {
   const preview = normalizeCspOrigin(options.previewOrigin) ?? '';
+  const gamePlay = normalizeCspOrigin(options.gamePlayOrigin) ?? '';
   const storageOrigin = normalizeCspOrigin(options.storagePublicOrigin) ?? '';
   const uniqueSources = (sources: string[]) => [...new Set(sources.filter(Boolean))].join(' ');
-  const frameSrc = uniqueSources(["'self'", 'blob:', 'https://accounts.google.com/gsi/', preview]);
+  const frameSrc = uniqueSources(["'self'", 'blob:', 'https://accounts.google.com/gsi/', preview, gamePlay]);
   const connectSrc = uniqueSources([
     "'self'",
     'https://accounts.google.com/gsi/',
@@ -361,6 +365,9 @@ export interface CreateApiAppDeps {
   readonly trackingOptions?: CloudTrackingOptions;
   readonly runtimeRoot?: string;
   readonly fontsDir?: string;
+  readonly gameCatalog?: GameCatalogService;
+  readonly gameAssetSearch?: GameAssetSearchService;
+  readonly gameAssetSearchFetcher?: typeof fetch;
   readonly checkDbHealth?: () => Promise<boolean>;
   readonly checkRedisHealth?: () => Promise<boolean>;
   readonly checkStorageHealth?: () => Promise<boolean>;
@@ -370,6 +377,8 @@ export interface ApiAppServices {
   readonly authStore: AuthStore;
   readonly gateway: PlatformModelGateway;
   readonly catalog: CatalogService;
+  readonly gameCatalog: GameCatalogService;
+  readonly gameAssetSearch: GameAssetSearchService;
   readonly welcomeBootstrap: WelcomeBootstrapService;
   readonly files: ProjectFilesService;
   readonly history: VersionHistoryService;
@@ -1371,6 +1380,8 @@ function createMcpDomainPorts(deps: {
   files: ProjectFilesService;
   history: VersionHistoryService;
   catalog: CatalogService;
+  gameCatalog: GameCatalogService;
+  gameAssetSearch: GameAssetSearchService;
   assets: AssetLibraryService;
   exports: ExportService;
   workRounds: WorkRoundsService;
@@ -1940,6 +1951,106 @@ function createMcpDomainPorts(deps: {
       },
     },
 
+    gameCatalog: {
+      async handleCatalog(_auth, args) {
+        const rawAction = typeof args.action === 'string' ? args.action : undefined;
+        const action =
+          rawAction ??
+          (typeof args.id === 'string' && args.id
+            ? 'get_template'
+            : typeof args.kitId === 'string' && args.kitId
+              ? 'get_kit'
+              : 'list_templates');
+
+        if (action === 'list_templates' || action === 'list') {
+          const result = await deps.gameCatalog.listTemplates({
+            q: typeof args.q === 'string' ? args.q : undefined,
+            query: typeof args.query === 'string' ? args.query : undefined,
+            genre: typeof args.genre === 'string' ? args.genre : undefined,
+            style: typeof args.style === 'string' ? args.style : undefined,
+            setting: typeof args.setting === 'string' ? args.setting : undefined,
+            orientation: typeof args.orientation === 'string' ? args.orientation : undefined,
+            tag: typeof args.tag === 'string' ? args.tag : undefined,
+            topEarning: args.topEarning === true,
+            offset: typeof args.offset === 'number' ? args.offset : 0,
+            limit: typeof args.limit === 'number' ? args.limit : 50,
+          });
+          return {
+            action: 'list_templates',
+            ...result,
+            templates: result.games,
+          };
+        }
+
+        if (action === 'get_template' || action === 'get') {
+          const id = typeof args.id === 'string' ? args.id.trim() : '';
+          if (!id) {
+            throw new CloudError('INVALID_ARGUMENT', 'id is required for action=get_template', {
+              status: 400,
+              applied: false,
+            });
+          }
+          const template = await deps.gameCatalog.getTemplate(id);
+          return {
+            action: 'get_template',
+            template,
+            ...template,
+            playOrigin: deps.gameCatalog.playOrigin,
+            localWorkflowHint: template.bundleUrl
+              ? `Download bundleUrl (${template.bundleUrl}), verify sha256 (${template.bundleSha256}), unzip into a local directory, and start a local HTTP server (e.g. python3 -m http.server) for instant play before applying edits.`
+              : template.playUrl
+                ? `Open playUrl (${template.playUrl}) or scaffold from the official kits via openmotion_game_catalog(action="list_kits").`
+                : 'Scaffold from the official kits via openmotion_game_catalog(action="list_kits").',
+          };
+        }
+
+        if (action === 'list_kits') {
+          const kits = await deps.gameCatalog.listKits();
+          return {
+            action: 'list_kits',
+            total: kits.length,
+            kits,
+          };
+        }
+
+        if (action === 'get_kit') {
+          const kitId = typeof args.kitId === 'string' ? args.kitId.trim() : '';
+          if (!kitId) {
+            throw new CloudError('INVALID_ARGUMENT', 'kitId is required for action=get_kit', {
+              status: 400,
+              applied: false,
+            });
+          }
+          if (typeof args.path === 'string' && args.path.trim()) {
+            const file = await deps.gameCatalog.readKitTextFile(kitId, args.path.trim());
+            return { action: 'get_kit', ...file };
+          }
+          const kit = await deps.gameCatalog.getKit(kitId);
+          return { action: 'get_kit', kit, ...kit };
+        }
+
+        throw new CloudError('INVALID_ARGUMENT', `Unsupported game catalog action '${action}'`, {
+          status: 400,
+          applied: false,
+        });
+      },
+    },
+
+    gameAssetSearch: {
+      async searchAssets(_auth, args) {
+        const result = await deps.gameAssetSearch.search({
+          dimension: args.dimension,
+          query: args.query,
+          kind: args.kind,
+          provider: args.provider,
+          limit: args.limit,
+          offset: args.offset,
+          cursor: args.cursor,
+        });
+        return result as unknown as Record<string, unknown>;
+      },
+    },
+
     assets: {
       async handleAssetsUse(auth, args) {
         const action = String(args.action ?? '');
@@ -2172,6 +2283,18 @@ export function createApiApp(deps: CreateApiAppDeps): {
     presignGetTtlSec: config.S3_PRESIGN_GET_TTL_SEC,
   });
   const welcomeBootstrap = deps.welcomeBootstrap ?? new WelcomeBootstrapService({ db, catalog, logger });
+  const gameCatalog =
+    deps.gameCatalog ??
+    new GameCatalogService({
+      runtimeRoot,
+      publicOrigin: config.APP_PUBLIC_ORIGIN,
+      gamePlayPublicOrigin: config.GAME_PLAY_PUBLIC_ORIGIN,
+    });
+  const gameAssetSearch =
+    deps.gameAssetSearch ??
+    new GameAssetSearchService({
+      fetcher: deps.gameAssetSearchFetcher,
+    });
 
   const files = new ProjectFilesService({
     textPatchWrites: config.TEXT_PATCH_WRITES,
@@ -2243,6 +2366,8 @@ export function createApiApp(deps: CreateApiAppDeps): {
       files,
       history,
       catalog,
+      gameCatalog,
+      gameAssetSearch,
       assets,
       exports: exportsService,
       workRounds,
@@ -2259,6 +2384,8 @@ export function createApiApp(deps: CreateApiAppDeps): {
     authStore,
     gateway,
     catalog,
+    gameCatalog,
+    gameAssetSearch,
     welcomeBootstrap,
     files,
     history,
@@ -2321,6 +2448,13 @@ export function createApiApp(deps: CreateApiAppDeps): {
 
   const appOriginUrl = new URL(config.APP_PUBLIC_ORIGIN);
   const previewOriginUrl = config.PREVIEW_PUBLIC_ORIGIN ? new URL(config.PREVIEW_PUBLIC_ORIGIN) : null;
+  const gamePlayOriginUrl = config.GAME_PLAY_PUBLIC_ORIGIN ? new URL(config.GAME_PLAY_PUBLIC_ORIGIN) : null;
+  const redirectFromHosts = new Set(
+    (config.APP_REDIRECT_FROM_HOSTS ?? '')
+      .split(',')
+      .map((host) => normalizeHostForOrigin(host, appOriginUrl))
+      .filter((host) => host.length > 0 && host !== appOriginUrl.host.toLowerCase()),
+  );
   const previewHostIsolationEnabled = Boolean(
     previewOriginUrl && previewOriginUrl.host.toLowerCase() !== appOriginUrl.host.toLowerCase(),
   );
@@ -2404,6 +2538,41 @@ export function createApiApp(deps: CreateApiAppDeps): {
         : {}),
     });
   });
+
+  // -------------------------------------------------------------------------
+  // 0a. Legacy Host 301 Redirect Middleware (`APP_REDIRECT_FROM_HOSTS`, e.g. `app.` -> `apps.`)
+  // -------------------------------------------------------------------------
+  if (redirectFromHosts.size > 0) {
+    app.use('*', async (c, next) => {
+      const requestUrl = new URL(c.req.url);
+      if (requestUrl.pathname.startsWith('/api/health')) {
+        await next();
+        return;
+      }
+      const incomingHost = normalizeHostForOrigin(
+        resolveIncomingRequestHost(c.req.raw, config.TRUST_PROXY_HOPS),
+        appOriginUrl,
+      );
+      if (incomingHost && redirectFromHosts.has(incomingHost)) {
+        // Build from the configured origin and assign path/query separately so a network-path
+        // reference such as `//attacker.example/x` can never replace the destination origin.
+        const destination = new URL(appOriginUrl.origin);
+        destination.pathname = requestUrl.pathname.replace(/^\/{2,}/, '/');
+        destination.search = requestUrl.search;
+        // 301 lets clients turn POST into GET and drop the body; 308 keeps API and MCP writes intact.
+        const method = c.req.method.toUpperCase();
+        return new Response(null, {
+          status: method === 'GET' || method === 'HEAD' ? 301 : 308,
+          headers: {
+            Location: destination.href,
+            'Cache-Control': 'public, max-age=300',
+            Vary: 'Host',
+          },
+        });
+      }
+      await next();
+    });
+  }
 
   // -------------------------------------------------------------------------
   // 0. Cookie-less Preview Subdomain Isolation Middleware (c5)
@@ -2687,12 +2856,23 @@ export function createApiApp(deps: CreateApiAppDeps): {
   app.route('/motion-api', createCatalogRoutes({ catalog, logger, basePath: '' }));
 
   // -------------------------------------------------------------------------
+  // 5b. Public Read-Only Game Catalog & Official Kits (Guest-Accessible, Zero 401/500)
+  //     Mounted at BOTH `/api/games` and `/motion-api/games`. Mutating requests fall
+  //     through to Section 8 (`501 FEATURE_DEFERRED_P2`).
+  // -------------------------------------------------------------------------
+
+  const gameCatalogRoutes = createGameCatalogRoutes({ gameCatalog, logger });
+  app.route('/api/games', gameCatalogRoutes);
+  app.route('/motion-api/games', gameCatalogRoutes);
+
+  // -------------------------------------------------------------------------
   // 6. Authenticated Cloud Integration, Runtime, Connect & Telemetry Endpoints
   // -------------------------------------------------------------------------
 
   const buildIntegrationPayload = (auth?: AuthContext) =>
     buildCloudIntegrationInfo({
       publicOrigin: config.APP_PUBLIC_ORIGIN,
+      gamePlayOrigin: config.GAME_PLAY_PUBLIC_ORIGIN,
       version: VERSION,
       ...(auth ? { workspaceId: auth.workspaceId } : {}),
       authMode: config.AUTH_MODE,
@@ -3304,6 +3484,17 @@ export function createApiApp(deps: CreateApiAppDeps): {
     pathname.startsWith('/.well-known/') ||
     pathname === '/__hyperframes_config';
 
+  // Legacy `/game` shortcut redirects cleanly to `/studios/game` while preserving subpath and query string.
+  const redirectLegacyGameRoute = (c: Context) => {
+    const requestUrl = new URL(c.req.url);
+    const tail = requestUrl.pathname.slice('/game'.length);
+    const targetPath = `/studios/game${tail}${requestUrl.search}`;
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.redirect(targetPath, 301);
+  };
+  app.get('/game', redirectLegacyGameRoute);
+  app.get('/game/*', redirectLegacyGameRoute);
+
   app.get('*', async (c) => {
     const requestUrl = new URL(c.req.url);
     const pathname = requestUrl.pathname;
@@ -3346,9 +3537,15 @@ export function createApiApp(deps: CreateApiAppDeps): {
         ...(previewHostIsolationEnabled && previewOriginUrl
           ? [`<link rel="preconnect" href="${previewOriginUrl.origin}" crossorigin>`]
           : []),
+        ...(gamePlayOriginUrl
+          ? [`<link rel="preconnect" href="${gamePlayOriginUrl.origin}" crossorigin>`]
+          : []),
       ].join('');
       const previewOriginMeta = previewHostIsolationEnabled && previewOriginUrl
         ? `<meta name="openmotion-preview-origin" content="${previewOriginUrl.origin}">`
+        : '';
+      const gamePlayOriginMeta = gamePlayOriginUrl
+        ? `<meta name="openmotion-game-play-origin" content="${gamePlayOriginUrl.origin}">`
         : '';
       // Only a direct, explicit project open needs the editor inventory and root source.
       // The normal authenticated GETs consume these navigation-scoped browser preloads.
@@ -3359,7 +3556,7 @@ export function createApiApp(deps: CreateApiAppDeps): {
         ? `<link rel="preload" as="fetch" crossorigin data-editor-bootstrap href="/api/projects/${projectId}?view=editor" fetchpriority="high"><link rel="preload" as="fetch" crossorigin data-editor-bootstrap href="${projectSourceReadUrl(projectId, 'index.html')}">`
         : '';
       const studioHtml = renderedHtml.replace('</head>',
-        `${preconnectHints}${projectHints}<meta name="openmotion-runtime" content="cloud-diskless" data-editor-open="1" data-file-source="query">${previewOriginMeta}</head>`);
+        `${preconnectHints}${projectHints}<meta name="openmotion-runtime" content="cloud-diskless" data-editor-open="1" data-file-source="query">${previewOriginMeta}${gamePlayOriginMeta}</head>`);
       const bytes = Buffer.from(studioHtml, 'utf8');
       const etag = `"sha256:${createHash('sha256').update(bytes).digest('hex')}"`;
       const originAgentClusterHeaders: Record<string, string> = previewHostIsolationEnabled
@@ -3367,6 +3564,7 @@ export function createApiApp(deps: CreateApiAppDeps): {
         : {};
       const documentSecurityHeaders = buildStudioDocumentSecurityHeaders({
         previewOrigin: previewHostIsolationEnabled && previewOriginUrl ? previewOriginUrl.origin : null,
+        gamePlayOrigin: gamePlayOriginUrl ? gamePlayOriginUrl.origin : null,
         storagePublicOrigin: normalizeCspOrigin(config.S3_PUBLIC_ENDPOINT ?? config.S3_ENDPOINT),
       });
       if (!notFoundRoute && c.req.header('if-none-match')?.trim() === etag) {

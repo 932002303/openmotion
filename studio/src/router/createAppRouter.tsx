@@ -64,6 +64,8 @@ export function createAppRouteObjects(shellElement: ReactNode): RouteObject[] {
         leaf('scenarios', 'scenarios'),
         leaf('scenarios/:id', 'scenario'),
         leaf('game', 'game'),
+        leaf('agent', 'agent'),
+        leaf('super-agent', 'agent'),
         leaf('skills', 'skills'),
         leaf('skills/:id', 'skills'),
         leaf('model-hub', 'model-hub'),

@@ -9,6 +9,7 @@ export const toolNames = ['motion_assets', 'motion_media_use', 'motion_list_temp
   'motion_import_assets', 'motion_get_project', 'motion_edit_project', 'motion_export_request', 'motion_list_versions',
   'motion_restore_version', 'motion_export_cancel', 'motion_project_archive', 'motion_manage_project',
   'motion_design_catalog', 'motion_design_project', 'motion_design_edit', 'motion_design_comments',
+  'motion_game_catalog', 'motion_game_asset_search',
   'motion_game_create', 'motion_game_get', 'motion_game_read_file', 'motion_game_write_files', 'motion_game_update_meta', 'motion_game_capture_cover', 'motion_game_playtest', 'motion_game_simulate', 'motion_game_trailer', 'motion_game_validate', 'motion_game_set_status', 'motion_game_publish'] as const;
 const outcome = ['success', 'failure', 'partial', 'cancelled', 'unknown'] as const;
 export const mcpToolNames = [...toolNames, 'motion_show_video', 'motion_show_template_recommendations'] as const;
@@ -79,7 +80,8 @@ const provider = { provider_id: 'slug', provider_kind: ['builtin', 'custom', 'ac
 const workspacePages = { asset_kind: assetKind, modality, task_mode: ['direct', 'agent'], settings_section: settingsSection, ...provider, agent_id: 'slug',
   manager_tab: ['projects', 'trash'], selection_count: 'integer' } as const;
 // MCP connection page: which Agent client tab is shown, how the user reached the page and how they set it up.
-const mcpClient = ['codex', 'claude', 'cursor', 'deepseek', 'desktop', 'chatgpt', 'mcp'] as const;
+const mcpClient = ['codex', 'claude', 'cursor', 'deepseek', 'workbuddy', 'doubao', 'desktop', 'chatgpt', 'mcp'] as const;
+const gameMcpClient = ['codex', 'claude', 'cursor', 'deepseek', 'workbuddy', 'doubao', 'desktop', 'mcp'] as const;
 const mcpEntry = ['app_header', 'app_rail', 'settings_general', 'settings_resources', 'home_composer', 'project_composer', 'project_agent', 'platform_export', 'asset_chat', 'direct_link'] as const;
 const entryFrom = [...mcpEntry, ...providerSetupEntries] as const;
 const referenceEntry = { reference_entry: ['library_home'] } as const;
@@ -350,6 +352,36 @@ export const omEvents = {
     attempt_id: 'code',
     error_code: ['INVALID_ID_TOKEN', 'CHALLENGE_INVALID', 'ORIGIN_NOT_ALLOWED', 'ACCOUNT_BANNED', 'ACCOUNT_FROZEN', 'EMAIL_DOMAIN_BLOCKED', 'LINK_CONFIRM_REQUIRED', 'NETWORK_TIMEOUT', 'AUTH_UNAVAILABLE', 'ONE_TAP_UNAVAILABLE', 'UNKNOWN'],
   }, required: ['surface', 'attempt_id', 'error_code'] },
+  // OpenGame Stage 1 dedicated Wednesday analytics events (PRD S10).
+  // Strictly attributed to OpenGame (product_surface='opengame', studio_id='game'); never collects raw prompts, titles, or tokens.
+  opengame_mcp_guide_click: { producers: ['studio'], fields: {
+    product_surface: ['opengame'],
+    studio_id: ['game'],
+    entry_source: ['studio_header', 'super_agent_prompt', 'mcp_page', 'empty_state'],
+    mcp_client: gameMcpClient,
+  }, required: ['product_surface', 'studio_id', 'entry_source'] },
+  opengame_mcp_connect_copy: { producers: ['studio'], fields: {
+    product_surface: ['opengame'],
+    studio_id: ['game'],
+    mcp_client: gameMcpClient,
+    action: ['copy', 'copy_and_open', 'cursor_install'],
+    entry_source: ['studio_header', 'super_agent_prompt', 'mcp_page', 'modal'],
+    outcome: ['success', 'fallback_manual', 'failure'],
+  }, required: ['product_surface', 'studio_id', 'mcp_client', 'action', 'entry_source', 'outcome'] },
+  opengame_remix_prompt_copy: { producers: ['studio'], fields: {
+    product_surface: ['opengame'],
+    studio_id: ['game'],
+    game_source: ['template', 'community', 'new_brief'],
+    mcp_client: gameMcpClient,
+    action: ['copy', 'copy_and_open'],
+    has_custom_notes: 'boolean',
+    outcome: ['success', 'fallback_manual', 'failure'],
+    template_id: 'slug',
+    is_top_earning: 'boolean',
+    game_genre: 'slug',
+    game_orientation: ['landscape', 'portrait'],
+    playable_ad: 'boolean',
+  }, required: ['product_surface', 'studio_id', 'game_source', 'mcp_client', 'action', 'has_custom_notes', 'outcome'] },
 } as const satisfies Registry & Record<string, { producers: readonly Entry[] }>;
 
 export type StudioEvent = { [E in keyof typeof omEvents]:

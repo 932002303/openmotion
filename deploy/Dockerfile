@@ -87,6 +87,9 @@ COPY packages/motion-package/ ./packages/motion-package/
 COPY packages/observability/ ./packages/observability/
 COPY templates/compositions/ ./templates/compositions/
 COPY templates/index.html ./templates/index.html
+COPY templates/game-downloads.json ./templates/game-downloads.json
+COPY templates/game-kits/ ./templates/game-kits/
+COPY templates/games/ ./templates/games/
 COPY web/ ./web/
 COPY mcp-ui/template-recommendations/manifest.json \
      mcp-ui/template-recommendations/inline.fragment.html \

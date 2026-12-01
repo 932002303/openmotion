@@ -36,9 +36,8 @@ scratch
 outputs
 research
 
-# Phase 2 Game Studio static templates/kits (not shipped in Cloud Phase 1 images)
-templates/games
-templates/game-kits
+# Keep Game Studio static templates, kits, and game-downloads.json in the build context
+# so the cloud `api` image can serve the read-only game catalog and MCP catalog tool.
 
 # Secrets and local environment overrides (keep .env.example files for reference)
 .env

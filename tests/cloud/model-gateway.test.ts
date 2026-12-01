@@ -683,7 +683,7 @@ describe('Hono Routes: /motion-api/models/* & /motion-api/account/*', () => {
     };
     assert.equal(integration.transport.type, 'streamable-http');
     assert.equal(integration.transport.url, 'https://motion.example.test/mcp');
-    assert.equal(integration.tools.length, 22);
+    assert.equal(integration.tools.length, 24);
 
     // Switching to non-member workspace ws3 is rejected with 403 WORKSPACE_FORBIDDEN
     const forbiddenSwitch = await app.request('/motion-api/account/workspaces/switch', {

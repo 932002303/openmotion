@@ -507,13 +507,14 @@ describe('Cloud install guide and stateless onboarding endpoints', () => {
       assert.ok(definedTokens.has(match[1]), `OAuth consent page references undefined token ${match[1]}`);
     }
 
-    assert.ok(html.includes('授权 Codex &lt;test&gt; 连接 OpenMotion'));
+    assert.ok(html.includes('授权 Codex &lt;test&gt; 连接 OpenDesign 云端 MCP'));
     assert.ok(!html.includes('Codex <test>'), 'clientName must be HTML-escaped');
     assert.ok(html.includes('应用名未经验证'));
     assert.ok(html.includes('Local application (127.0.0.1)'));
     assert.ok(html.includes('alice@example.com'));
     assert.ok(html.includes('换一个账号'));
-    assert.ok(html.includes('查看并编辑当前工作区的视频项目'));
+    assert.ok(html.includes('查看并编辑当前工作区的创作项目'));
+    assert.ok(!html.includes('视频项目'), 'OAuth consent page must remove video-only bias');
     assert.ok(!html.includes('仅限该应用新建及你在网页中手动授权的项目'));
     assert.ok(html.includes('查看详细权限标识 (7)'));
     assert.ok(html.includes('name="consent_token" value="tok-123"'));

@@ -1430,7 +1430,7 @@ describe('Cloud API Entrypoint — Health Probes', () => {
     };
     assert.equal(health.ok, true);
     assert.equal(health.mcp.protocol, 1);
-    assert.equal(health.mcp.tools.length, 22);
+    assert.equal(health.mcp.tools.length, 24);
 
     // Degrade Redis -> /api/health/ready must return 503 while /api/health/live stays 200.
     redisOk = false;
@@ -1762,7 +1762,7 @@ describe('Cloud API Entrypoint — End-to-End Product, Studio & Streamable HTTP 
       };
     };
 
-    // 4. tools/list must advertise all 22 registered domain openmotion_* tools
+    // 4. tools/list must advertise all 24 registered domain openmotion_* tools (22 core + 2 read-only OpenGame tools)
     const listPayload = await callMcp(2, 'tools/list');
     const tools = (listPayload.result?.tools ?? []) as Array<{
       name: string;
@@ -1770,7 +1770,7 @@ describe('Cloud API Entrypoint — End-to-End Product, Studio & Streamable HTTP 
       inputSchema: { properties: { action?: { enum: string[] }; sourcePath?: unknown } };
     }>;
     assert.equal(tools.length, phase1Tools.length);
-    assert.equal(tools.length, 22);
+    assert.equal(tools.length, 24);
     const archiveTool = tools.find(tool => tool.name === 'openmotion_project_archive');
     assert.ok(archiveTool);
     assert.deepEqual(archiveTool.inputSchema.properties.action?.enum, ['export']);
@@ -2054,7 +2054,7 @@ describe('Cloud API Entrypoint — Models, Account, Catalog, Integration & P2 Ro
     };
     assert.equal(integration.transport?.type, 'streamable-http');
     assert.equal(integration.transport?.url, 'https://motion.example.test/mcp');
-    assert.equal(integration.tools?.length, 22);
+    assert.equal(integration.tools?.length, 24);
 
     const cfgRes = await app.request('/connect/config?host=codex');
     assert.equal(cfgRes.status, 200);
@@ -2138,7 +2138,8 @@ describe('Cloud API Entrypoint — Models, Account, Catalog, Integration & P2 Ro
     // Explicit P2 501 FEATURE_DEFERRED_P2 HTTP routes
     for (const [method, url] of [
       ['GET', '/motion-api/design/projects'],
-      ['GET', '/motion-api/games'],
+      ['POST', '/motion-api/games'],
+      ['POST', '/motion-api/games/catch-goose-3d/remix'],
       ['GET', '/motion-api/scenarios/bundles/test/file'],
       ['POST', '/motion-api/brand-kits'],
       ['GET', '/motion-api/transcripts'],

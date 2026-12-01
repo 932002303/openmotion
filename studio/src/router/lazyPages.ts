@@ -17,6 +17,7 @@ export const LAZY_PAGE_MODULE_PATHS = [
   'scenario/ScenarioHub.tsx',
   'scenario/ScenarioWorkspace.tsx',
   'motion/game/GameStudio.tsx',
+  'motion/SuperAgentPromptPage.tsx',
   'motion/AssetsPage.tsx',
   'motion/SkillsPage.tsx',
   'motion/ModelOverview.tsx',
@@ -38,6 +39,7 @@ export type LazyPageKey =
   | 'scenarioHub'
   | 'scenario'
   | 'game'
+  | 'agent'
   | 'assets'
   | 'skills'
   | 'modelOverview'
@@ -79,6 +81,7 @@ export function preloadStudioRoute(target: string): void {
   if (target === 'motion') { preloadWorkspacePage('motion'); return; }
   if (target === 'cinema') { preloadWorkspacePage('cinema'); return; }
   if (target === 'game') { preloadWorkspacePage('game'); return; }
+  if (target === 'agent') { preloadWorkspacePage('agent'); return; }
   if (target === 'workflows') { preloadWorkspacePage('scenarioHub'); preloadWorkspacePage('scenario'); return; }
   if (target === 'mcp') { preloadWorkspacePage('mcp'); return; }
   if (target === 'assets') { preloadWorkspacePage('assets'); return; }
@@ -125,6 +128,10 @@ export const LazyScenarioWorkspace = lazyPage('scenario', () =>
 
 export const LazyGameStudio = lazyPage('game', () =>
   import('../motion/game/GameStudio').then(module => ({ default: module.GameStudio })),
+);
+
+export const LazySuperAgentPromptPage = lazyPage('agent', () =>
+  import('../motion/SuperAgentPromptPage').then(module => ({ default: module.SuperAgentPromptPage })),
 );
 
 export const LazyAssetsPage = lazyPage('assets', () =>

@@ -68,6 +68,18 @@ spec:
                   name: openmotion-config
                   key: PREVIEW_PUBLIC_ORIGIN
                   optional: true
+            - name: GAME_PLAY_PUBLIC_ORIGIN
+              valueFrom:
+                configMapKeyRef:
+                  name: openmotion-config
+                  key: GAME_PLAY_PUBLIC_ORIGIN
+                  optional: true
+            - name: APP_REDIRECT_FROM_HOSTS
+              valueFrom:
+                configMapKeyRef:
+                  name: openmotion-config
+                  key: APP_REDIRECT_FROM_HOSTS
+                  optional: true
             - name: PREVIEW_TOKEN_TTL_SEC
               valueFrom:
                 configMapKeyRef:

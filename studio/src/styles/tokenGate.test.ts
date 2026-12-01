@@ -39,6 +39,8 @@ async function resolvable(candidates: string[]): Promise<Set<string>> {
     "../../../packages/design-system/studio/disclosure.css",
     "../motion/EntitlementPromoModal.css",
     "../motion/EntitlementTouchpointCards.css",
+    "../motion/game/gameAgentLaunchModal.css",
+    "../motion/superAgentPromptPage.css",
   ];
   const css = compiled.build(candidates) + hostStyles.map(file => readFileSync(path.join(STYLES_DIR, file), "utf8")).join("\n");
   const selectors = new Set<string>();

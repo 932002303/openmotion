@@ -27,7 +27,9 @@ import { McpSiteFooter } from './McpSiteFooter';
 import { McpTemplateShowcase } from './McpTemplateShowcase';
 import { McpTiltCard } from './McpTiltCard';
 import { mcpBenefits, mcpCapabilities, mcpFaq, mcpScenarios, platformExportExample, searchRecoveryExample } from './mcpCapabilities';
-import { mcpClients as clients, supportsConnection, supportsLocalConnection, type McpClient } from './mcpClients';
+import { buildCursorMcpInstallDeeplink, mcpClients as clients, supportsConnection, supportsLocalConnection, type GameMcpClientId, type McpClient } from './mcpClients';
+import { buildGameClientConfigs, buildGameConnectPrompt, resolveGameMcpEndpoints } from './game/gameClientPrompts';
+import { reportOpenGameMcpConnectCopy, reportOpenGameMcpGuideClick } from './game/gameTracking';
 import { readMcpGalleryPosition } from './mcpGallery';
 import { mcpAdvantagePillars, mcpQuickFaq, type McpCaseTarget } from './mcpShowcaseData';
 import * as tracking from './pageTracking';
@@ -55,24 +57,6 @@ const cloudQuickFaq = mcpFaq
   .map(([questionKey, answerKey]) => ({ id: questionKey, questionKey, answerKey }));
 
 const DSH_PLUGIN_URL = 'https://github.com/nexu-io/openmotion/tree/main/integrations/dsh';
-
-function buildCursorDeeplink(info: IntegrationInfo | null): string | null {
-  if (!info || info.transport.type !== 'stdio' || info.deployment?.type === 'docker') return null;
-  const payload = {
-    command: info.transport.command,
-    args: info.transport.args,
-    env: info.transport.env,
-  };
-  try {
-    const json = JSON.stringify(payload);
-    const bytes = new TextEncoder().encode(json);
-    let binary = '';
-    for (const b of bytes) binary += String.fromCharCode(b);
-    return `cursor://anysphere.cursor-deeplink/mcp/install?name=openmotion&config=${encodeURIComponent(btoa(binary))}`;
-  } catch {
-    return null;
-  }
-}
 
 export function McpConnectionPage({
   openLibrary: openLibraryRaw,
@@ -214,17 +198,33 @@ export function McpConnectionPage({
 
   const supported = supportsConnection(client, info);
   const language = locale === 'zh-CN' ? 'zh-CN' : 'en';
-  const prompt = setupPrompt(info, client.host, language, t).replace('MCP / CLI', agent);
+  const gameEndpoints = resolveGameMcpEndpoints(info);
+  const gameConfigs = buildGameClientConfigs(info, language);
+  const isWorkbuddy = client.id === 'workbuddy';
+  const isDoubao = client.id === 'doubao';
+  const isGameCloudClient = client.id !== 'chatgpt';
+  const prompt = httpTransport && isGameCloudClient
+    ? buildGameConnectPrompt({
+        mcpUrl: gameEndpoints.mcpUrl,
+        installGuideUrl: gameEndpoints.installGuideUrl,
+        clientId: client.id as GameMcpClientId,
+        locale: language,
+      })
+    : setupPrompt(info, client.host, language, t).replace('MCP / CLI', agent);
   const taskSetupPrompt = setupPrompt(info, client.host, language, t, { waitForBrief: false }).replace('MCP / CLI', agent);
   const examplePrompt = supported
     ? taskSetupPrompt
     : setupPrompt(info, 'mcp', language, t, { waitForBrief: false }).replace('MCP / CLI', t('your Agent'));
   const manual = info
-    ? desktop
-      ? claudeDesktopManualConnection(info, language)
-      : manualConnection(info, client.host, language)
+    ? isWorkbuddy && httpTransport
+      ? gameConfigs.workbuddyPatJson
+      : isDoubao && httpTransport
+        ? gameConfigs.doubaoJson
+        : desktop
+          ? claudeDesktopManualConnection(info, language)
+          : manualConnection(info, client.host, language)
     : '';
-  const cursorDeeplink = client.id === 'cursor' ? buildCursorDeeplink(info) : null;
+  const cursorDeeplink = client.id === 'cursor' ? buildCursorMcpInstallDeeplink(info) : null;
   const cloudConfig = info && httpTransport && supported && !desktop ? integrationConfig(info, client.host) : null;
   const downloadConfig = cloudConfig
     ? { href: `data:${cloudConfig.contentType},${encodeURIComponent(cloudConfig.text)}`, filename: cloudConfig.filename }
@@ -328,6 +328,12 @@ export function McpConnectionPage({
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      reportOpenGameMcpConnectCopy({
+        mcpClient: 'cursor',
+        action: 'cursor_install',
+        entrySource: 'mcp_page',
+        outcome: 'success',
+      });
       toast.showToast(t('Cursor install prompt triggered. If Cursor did not open, click Manual setup to copy the JSON.'), 'info', 'feedback');
       return;
     }
@@ -335,6 +341,14 @@ export function McpConnectionPage({
       ? t('Copied. Paste into your Agent to finish setup.')
       : t('Copied. Paste into {agent} to finish setup.', { agent });
     const copied = await copy(prompt, { kind: 'connection_instruction' }, copyMessage);
+    if (httpTransport && isGameCloudClient) {
+      reportOpenGameMcpConnectCopy({
+        mcpClient: client.id as GameMcpClientId,
+        action: 'copy',
+        entrySource: 'mcp_page',
+        outcome: copied ? 'success' : 'fallback_manual',
+      });
+    }
     setSetupResult({ clientId: client.id, copied, fallbackPrompt: copied ? undefined : prompt });
   }
 
@@ -355,8 +369,14 @@ export function McpConnectionPage({
   const primaryCtaIcon = desktop ? 'arrow-down-s-line' : cursorDeeplink ? 'arrow-right-up-line' : 'file-copy-line';
 
   const [heroLine1Before, heroLine1After = ''] = t('In {agent}', { agent: '__AGENT__' }).split('__AGENT__');
-  const [heroLine2Before, heroLine2After = ''] = t('Create editable videos with {brand}', { brand: '__BRAND__' }).split('__BRAND__');
+  const [heroLine2Before, heroLine2After = ''] = t('Build playable games & editable videos with {brand}', { brand: '__BRAND__' }).split('__BRAND__');
   const [entitlementBefore, entitlementAfter] = t('Sign in with OpenDesign to view {details}.', { details: '__DETAILS__' }).split('__DETAILS__');
+  const openGameStudio = () => {
+    const gameStudio = findTechniqueStudio('game');
+    if (!gameStudio) return;
+    reportOpenGameMcpGuideClick('mcp_page', isGameCloudClient ? client.id as GameMcpClientId : undefined);
+    changeRoute({ settings: null, specialty: gameStudio, skills: false, templates: false, template: null });
+  };
   const Container = inSettings ? 'section' : 'main';
 
   return (
@@ -488,10 +508,44 @@ export function McpConnectionPage({
                   )}
                 </div>
 
-                {httpTransport && client.host !== 'chatgpt' && !desktop && (
+                <div className="om-mcp-hero-note">
+                  <Button
+                    variant="plain"
+                    className="om-text-link"
+                    data-testid="mcp-open-game-studio-cta"
+                    onClick={openGameStudio}
+                  >
+                    <RemixIcon name="gamepad-line" size={15} aria-hidden="true" />
+                    <span>{t('Explore 288+ OpenGame templates')}</span>
+                    <RemixIcon name="arrow-right-s-line" size={14} aria-hidden="true" />
+                  </Button>
+                </div>
+
+                {httpTransport && isWorkbuddy && (
+                  <p className="om-mcp-hero-note" data-testid="mcp-workbuddy-trust-note">
+                    <RemixIcon name="information-line" size={14} aria-hidden="true" />
+                    <span>{t('WorkBuddy reads {path}. After adding openmotion, click MCP Server Management → openmotion → Trust. If OAuth fails, expand Manual setup for the Personal Access Token (PAT) fallback.', { path: gameConfigs.workbuddyPath })}</span>
+                  </p>
+                )}
+
+                {httpTransport && isDoubao && (
+                  <p className="om-mcp-hero-note" data-testid="mcp-doubao-http-note">
+                    <RemixIcon name="information-line" size={14} aria-hidden="true" />
+                    <span>{t('Doubao Work connects over Streamable HTTP ({endpoint}) using OAuth 2.1 or a Personal Access Token Bearer header.', { endpoint: gameEndpoints.mcpUrl })}</span>
+                  </p>
+                )}
+
+                {httpTransport && desktop && (
+                  <p className="om-mcp-hero-note" data-testid="mcp-desktop-disk-warning">
+                    <RemixIcon name="error-warning-line" size={14} aria-hidden="true" />
+                    <span>{t('Claude Desktop cannot write local game files by default. For OpenGame builds, use Codex, Claude Code, or Cursor.')}</span>
+                  </p>
+                )}
+
+                {httpTransport && client.host !== 'chatgpt' && !desktop && !isWorkbuddy && !isDoubao && (
                   <p className="om-mcp-hero-note" data-mcp-local-migration-hint>
                     <RemixIcon name="information-line" size={14} aria-hidden="true" />
-                    <span>{t('Upgrading from local OpenMotion? Paste the instruction above—your Agent will remove the legacy local MCP/plugin and switch to Cloud (local project files stay intact).')}</span>
+                    <span>{t('Upgrading from local OpenMotion? Paste the instruction above—your Agent removes only the conflicting legacy local MCP/plugin entry (local project files and unrelated skills stay intact) and skips video onboarding for game tasks.')}</span>
                   </p>
                 )}
 

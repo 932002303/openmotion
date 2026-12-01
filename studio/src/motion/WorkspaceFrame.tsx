@@ -153,7 +153,11 @@ function WorkspaceFrameInner({ children, waitForSaves, projectId, sessionId, blo
     };
   }, [routerLocation]);
   useEffect(() => {
-    if (isLegacyWorkspaceHref(location.search, page, location.pathname)) writeWorkspaceHistory(workspacePageHref(location.href, { studio: page.studio }), true);
+    if (isLegacyWorkspaceHref(location.search, page, location.pathname)) {
+      writeWorkspaceHistory(workspacePageHref(location.href, { studio: page.studio }), true);
+    } else if (/^\/game\/?$/.test(location.pathname) && page.specialty?.id === 'game') {
+      writeWorkspaceHistory(workspacePageHref(location.href, { specialty: page.specialty }), true);
+    }
   }, [page]);
   const navigatePage = useCallback((patch: Partial<WorkspacePage>, replace = false, mode?: 'from-page' | 'keep') => {
     const current = new URL(location.href);
@@ -676,7 +680,7 @@ function WorkspaceFrameInner({ children, waitForSaves, projectId, sessionId, blo
   const openScenario = useCallback((scenario: ScenarioId, runId?: string, fromPage = false) => {
     navigatePage({ scenario, scenarioRun: runId ?? null, scenarioStep: null, templates: false, ...lastExplore.current }, false, fromPage ? 'from-page' : undefined);
   }, [navigatePage]);
-  const currentPage = templatesPage || page.explore || skillsOpen ? 'explore' : standaloneMcp ? 'mcp' : null;
+  const currentPage = templatesPage || page.explore || skillsOpen ? 'explore' : page.superAgent ? 'agent' : standaloneMcp ? 'mcp' : null;
   // Count arrivals to template and discovery pages. Media forms report their own scene views.
   const routeView = resolveRouteArrival(page, templatesPage);
   useEffect(() => {
@@ -704,8 +708,9 @@ function WorkspaceFrameInner({ children, waitForSaves, projectId, sessionId, blo
     navigatePage({ settings: 'mcp', templates: false, mcpExample: example ?? null, ...(client && { client, setup: 'agent' }) },
       false, fromPage ? 'from-page' : undefined);
   };
-  const openPage = (target: 'explore' | 'mcp', client?: McpClient, example?: string) => {
+  const openPage = (target: 'explore' | 'mcp' | 'agent', client?: McpClient, example?: string) => {
     if (target === 'explore') { openHome(); return; }
+    if (target === 'agent') { navigatePage({ superAgent: true, templates: false }); return; }
     openMcp(client, example);
   };
   const desktopMenuHandlerRef = useRef<(action: DesktopMenuAction) => void>(() => {});

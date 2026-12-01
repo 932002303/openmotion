@@ -166,23 +166,22 @@ describe('Cloud Phase 1 feature gates', () => {
     expect(headerButtons).toContain('Cinema Studio');
     expect(headerButtons).toContain('Workspace assets');
 
+    expect(headerButtons).toContain('Game Studio');
     expect(headerButtons).not.toContain('Workflows');
     expect(headerButtons).not.toContain('Design Studio');
-    expect(headerButtons).not.toContain('Game Studio');
     expect(headerButtons).not.toContain('Brand Kit');
 
-    // Explore body hides deferred sections while retaining Image creation
+    // Explore body hides deferred sections while retaining Image creation and Stage 1 Game Studio
     expect(container.querySelector('[data-studio="image"]')).not.toBeNull();
     expect(container.querySelector('[data-studio="design"]')).toBeNull();
-    expect(container.querySelector('[data-studio="game"]')).toBeNull();
     expect(container.querySelector('[data-scene="ai-influencer"]')).toBeNull();
     expect(container.querySelector('[data-slide-action="workflow"]')).toBeNull();
 
     const footer = container.querySelector('.om-capability-index')!;
     expect(footer.textContent).not.toContain('Workflows');
     expect(footer.textContent).not.toContain('Design Studio');
-    expect(footer.textContent).not.toContain('Game Studio');
     expect(footer.textContent).not.toContain('Brand Kit');
+    expect(footer.textContent).toContain('Game Studio');
     expect(footer.textContent).toContain('Motion Studio');
     expect(footer.textContent).toContain('Workspace assets');
 
@@ -193,16 +192,16 @@ describe('Cloud Phase 1 feature gates', () => {
     expect(urls.some(u => u.includes('/games'))).toBe(false);
     expect(urls.some(u => u.includes('/brand-kits'))).toBe(false);
 
-    // Search omits disabled studios
+    // Search omits disabled studios while keeping Game Studio open in Stage 1
     const searchTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Search workspace"]')!;
     await act(async () => searchTrigger.click());
     const searchPanel = document.querySelector('.om-workspace-search')!;
     expect(searchPanel.querySelector('input[type="search"]')).not.toBeNull();
     await act(() => vi.dynamicImportSettled());
     const studios = searchPanel.querySelector('[aria-label="Studios"]')!;
+    expect(studios.querySelector('button[aria-label="Game Studio"]')).not.toBeNull();
     expect(studios.querySelector('button[aria-label="Motion Studio"]')).not.toBeNull();
     expect(searchPanel.textContent).not.toContain('Design Studio');
-    expect(searchPanel.textContent).not.toContain('Game Studio');
   });
 
   it.each([
@@ -286,7 +285,6 @@ describe('Cloud Phase 1 feature gates', () => {
     '/design/deck',
     '/scenarios',
     '/scenarios/black-friday',
-    '/studios/game',
     '/brand-kit',
   ])('redirects direct cloud navigation from %s to /explore without hitting deferred endpoints', async blockedPath => {
     const historyLengthBefore = history.length;

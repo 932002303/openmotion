@@ -10,6 +10,8 @@ import { cloudProjectArchiveTool, projectArchiveTool } from './project-archive.t
 import { projectManagementTool } from './project-management.ts';
 import { assetLibraryTool, workspaceAssetUseTool } from './asset-tools.ts';
 import { designTools } from './design-tools.ts';
+import { gameGenres, gameSettings, gameStyles } from './game-contract.ts';
+import { FREE_GAME_ASSET_ALL_PROVIDERS, GAME_ASSET_SEARCH_CURSOR_MAX_LENGTH, GAME_ASSET_SEARCH_MAX_QUERY_LENGTH } from './model-catalog.ts';
 import { providerSetupEntries } from './workspace-url.ts';
 import { canvasPresets } from './composition-canvas.ts';
 import { CLOUD_RESUME_LIMITATION } from './gateway.ts';
@@ -224,6 +226,37 @@ export const phase1Tools = [
     inputSchema: object({ projectId, requestId: id, versionId: id, expectedRevision: revision, expectedVersionId: id, presentation }, ['projectId', 'requestId', 'versionId', 'expectedRevision', 'expectedVersionId']), annotations: write },
   { name: 'openmotion_export_cancel', title: 'OpenMotion · Export Cancel', description: 'Cancel the specified export owned by this project. Distinguish cancellation accepted/cancelling from a confirmed cancelled terminal state. A completed task stays completed. Cancellation does not restore source, delete older results or promise a refund. Stopping a host conversation does not automatically call this tool.',
     inputSchema: object({ projectId, requestId: id, jobId: id }, ['projectId', 'requestId', 'jobId']), annotations: write },
+  { name: 'openmotion_game_catalog', title: 'OpenGame · Official Templates & Kits Catalog',
+    description: 'Read-only OpenGame catalog of 274 official playable HTML5/3D game templates (excluding 3 withdrawn templates, supporting curated TOP赚钱 filter, genre/style/setting/orientation/keyword search, static playable URLs, and direct R2 ZIP bundle URLs with SHA-256 verification) plus the 4 official game kits (arcade-2d, coop-3d, characters, vendor) with direct HTTPS file URLs. Use action=list_templates (or list) to browse templates, action=get_template (or get) with id for one template, action=list_kits for the 4 official kits, or action=get_kit with kitId (and optional path) to inspect/read kit files.',
+    inputSchema: object({
+      action: { enum: ['list_templates', 'get_template', 'list_kits', 'get_kit', 'list', 'get'], description: 'Defaults to get_template when id is set, get_kit when kitId is set, otherwise list_templates.' },
+      id: { type: 'string', pattern: '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,100}$', description: 'Official game template ID for action=get_template (or get).' },
+      kitId: { enum: ['arcade-2d', 'coop-3d', 'characters', 'vendor'], description: 'Official game kit ID for action=get_kit.' },
+      path: { type: 'string', minLength: 1, maxLength: 240, description: 'Optional kit-relative file path when action=get_kit.' },
+      q: { type: 'string', maxLength: 200, description: 'Optional search keyword across id, title, description, tags, and zh-CN translations.' },
+      query: { type: 'string', maxLength: 200, description: 'Alias of q.' },
+      genre: { enum: [...gameGenres] },
+      style: { enum: [...gameStyles] },
+      setting: { enum: [...gameSettings] },
+      orientation: { enum: ['landscape', 'portrait'] },
+      tag: { type: 'string', maxLength: 64, description: 'Optional tag filter (e.g. TOP赚钱).' },
+      topEarning: { type: 'boolean', description: 'When true, filter strictly to curated TOP赚钱 templates.' },
+      offset: { type: 'integer', minimum: 0, maximum: 1000 },
+      limit: { type: 'integer', minimum: 1, maximum: 300 },
+    }, []),
+    annotations: read },
+  { name: 'openmotion_game_asset_search', title: 'OpenGame · Free 2D/3D Asset Search',
+    description: 'Stateless read-only paginated search across 10 open/free 2D and 3D game asset libraries (3D: polyhaven, polyfork, threedassets, grab3d, blenderkit, gazebofuel, wikimediacommons, opengameart; 2D: opengameart, kenney, itchio). Every returned sourceUrl, thumbnailUrl, and downloadUrl is verified against a strict per-provider HTTPS domain allowlist along with license and author metadata. Cloud MCP never proxies binary asset downloads; local Agents download directly from the verified publisher URL into the local game workspace.',
+    inputSchema: object({
+      dimension: { enum: ['2d', '3d'], description: 'Asset dimension: 3d (default) or 2d.' },
+      query: { type: 'string', maxLength: GAME_ASSET_SEARCH_MAX_QUERY_LENGTH, description: 'Search keywords (e.g. tree, knight, dungeon tileset, sci-fi ui).' },
+      kind: { enum: ['model', 'sprite', 'ui'], description: 'Optional kind filter (model for 3d; sprite or ui for 2d).' },
+      provider: { enum: [...FREE_GAME_ASSET_ALL_PROVIDERS], description: 'Optional single provider filter.' },
+      limit: { type: 'integer', minimum: 1, maximum: 48, description: 'Page size (default 24, max 48).' },
+      offset: { type: 'integer', minimum: 0, maximum: 1000, description: 'Offset for stateless pagination (default 0).' },
+      cursor: { type: 'string', minLength: 1, maxLength: GAME_ASSET_SEARCH_CURSOR_MAX_LENGTH, description: 'Stateless pagination cursor from a previous response.' },
+    }, []),
+    annotations: { ...read, openWorldHint: true } },
   ...designTools,
 ];
 

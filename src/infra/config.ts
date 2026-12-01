@@ -7,6 +7,7 @@ import {
   parseTracertEndpoint,
   parseTracertSpmA,
 } from '../../shared/tracking-runtime-config.ts';
+import { assertDistinctCookielessPlayOrigin } from '../../shared/game-static-play.ts';
 
 const booleanEnv = z.preprocess((value) => {
   if (typeof value === 'boolean') return value;
@@ -43,7 +44,9 @@ const renderCaptureWorkersEnv = z.preprocess((value) => {
 const rawConfigSchema = z.object({
   // Core service
   APP_PUBLIC_ORIGIN: z.string().url().default('http://127.0.0.1:4173'),
+  APP_REDIRECT_FROM_HOSTS: optionalNonEmptyString,
   PREVIEW_PUBLIC_ORIGIN: optionalUrl,
+  GAME_PLAY_PUBLIC_ORIGIN: optionalUrl,
   PRISM_CONTENT_ENV: z.preprocess(value => value === '' ? undefined : value, z.enum(['dev', 'prod']).optional()),
   PRISM_PUBLIC_ORIGIN: optionalUrl,
   CATALOG_FILMSTRIP_AUTO_BAKE: booleanEnv.default(true),
@@ -199,6 +202,15 @@ export function parseConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error(
       'INVALID_CONFIG: OPENMOTION_TRACERT_ENDPOINT must be an HTTPS URL, loopback HTTP URL, or same-origin path without query/hash.',
     );
+  }
+
+  // Template pages run third-party game code; they must never share a host (or parent-domain cookies) with the app.
+  if (config.GAME_PLAY_PUBLIC_ORIGIN) {
+    try {
+      assertDistinctCookielessPlayOrigin(config.GAME_PLAY_PUBLIC_ORIGIN, config.APP_PUBLIC_ORIGIN);
+    } catch (error) {
+      throw new Error(`INVALID_CONFIG (GAME_PLAY_PUBLIC_ORIGIN): ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   return Object.freeze(config);

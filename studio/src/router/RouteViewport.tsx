@@ -1,6 +1,6 @@
 import type { ExploreCampaign } from '../motion/campaignAttribution';
 import { Suspense, type ReactNode, type RefObject } from 'react';
-import type { CreativeStudio, TechniqueStudio } from '../../../shared/studio-catalog';
+import { findTechniqueStudio, type CreativeStudio, type TechniqueStudio } from '../../../shared/studio-catalog';
 import { findScenario, type ScenarioId } from '../../../shared/scenarios';
 import { Skeleton } from '../components/ui/Skeleton';
 import { useI18n } from '../i18n/I18n';
@@ -36,6 +36,7 @@ import {
   LazyScenarioWorkspace,
   LazySettingsCenter,
   LazySkillsPage,
+  LazySuperAgentPromptPage,
 } from './lazyPages';
 import { KeepAliveSlot, useKeepAliveVisited } from './KeepAliveOutlet';
 import { resolveActiveWorkspaceRoute } from './routeRegistry';
@@ -488,10 +489,30 @@ export function RouteViewport({
         </RouteSurface>
       </KeepAliveSlot>
 
+      {page.superAgent && !settings && !templatesPage && (
+        <div className="om-skills-host">
+          <RouteSurface>
+            <LazySuperAgentPromptPage
+              onOpenMcpPage={() => openMcp(undefined, undefined, true)}
+              onOpenGameStudio={() => {
+                const gameStudio = findTechniqueStudio('game');
+                if (gameStudio) navigatePage({ specialty: gameStudio, skill: null, templates: false });
+              }}
+              onOpenAccountTokens={() => openSettings('account')}
+            />
+          </RouteSurface>
+        </div>
+      )}
+
       {gameStudioEnabled && page.specialty?.id === 'game' && !skillsOpen && !settings && !templatesPage && (
         <div className="om-skills-host">
           <RouteSurface>
-            <LazyGameStudio onExplore={returnToExplore} onOpenMcp={() => openMcp(undefined, undefined, true)} />
+            <LazyGameStudio
+              onExplore={returnToExplore}
+              onOpenMcp={() => openMcp(undefined, undefined, true)}
+              onOpenAccountTokens={() => openSettings('account')}
+              onOpenSuperAgent={() => navigatePage({ superAgent: true, templates: false })}
+            />
           </RouteSurface>
         </div>
       )}

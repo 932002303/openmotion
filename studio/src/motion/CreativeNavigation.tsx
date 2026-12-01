@@ -38,8 +38,8 @@ export type CreativeNavigationProps = {
   onOpenScenarioHub?: () => void;
   onNavigate: (destination: StudioDestination | null) => void;
   onNavigateSound?: (destination: StudioDestination, soundTab?: SoundTabId | null) => void;
-  currentPage: 'explore' | 'mcp' | null;
-  onOpenPage: (page: 'explore' | 'mcp', client?: McpClient) => void;
+  currentPage: 'explore' | 'mcp' | 'agent' | null;
+  onOpenPage: (page: 'explore' | 'mcp' | 'agent', client?: McpClient) => void;
   /** The page this navigation is shown on, so its clicks segment by where the user was. */
   trackingPage: CreativePage;
 };
@@ -107,7 +107,8 @@ export function CreativeNavigation({ specialty, onChooseStudio, destination, sou
       menuLabel: 'Generate with Open Design MCP', onActivate: () => onOpenPage('mcp') },
   ];
   const splitStart = 1;
-  const studioStart = splitStart + menuDestinations.length;
+  const superAgentIndex = splitStart + menuDestinations.length;
+  const studioStart = superAgentIndex + 1;
   const count = studioStart + visibleStudios.length;
   const hasMore = visibleCount < count || Boolean(overflowActions);
 
@@ -213,7 +214,11 @@ export function CreativeNavigation({ specialty, onChooseStudio, destination, sou
       aria-current={currentPage === 'explore' ? 'page' : undefined} onPointerEnter={() => preloadWorkspacePage('explore')} onFocus={() => preloadWorkspacePage('explore')} onClick={() => { track('nav_explore', { navTarget: 'explore', inOverflow: inPanel }); choose(() => onOpenPage('explore')); }}>
       <RemixIcon name="global-line" size={17} /><span>{t('Explore')}</span>
     </Button>;
-    if (index < studioStart) return splitItem(index, inPanel);
+    if (index === superAgentIndex) return <Button variant="plain" className="om-nav-item" aria-label={t('Super Agent')} title={t('Super Agent')}
+      aria-current={currentPage === 'agent' ? 'page' : undefined} onPointerEnter={() => preloadStudioRoute('agent')} onFocus={() => preloadStudioRoute('agent')} onClick={() => { track('nav_studio', { navTarget: 'agent', studio: 'super-agent', inOverflow: inPanel }); choose(() => onOpenPage('agent')); }}>
+      <RemixIcon name="robot-line" size={16} /><span>{t('Super Agent')}</span>
+    </Button>;
+    if (index < superAgentIndex) return splitItem(index, inPanel);
     const studio = visibleStudios[index - studioStart];
     const isCurrent = studio.surface === 'editor' ? motionActive
       : (studio.id === 'design' && Boolean(designActive)) || (studio.id === 'cinema' && Boolean(cinemaActive))

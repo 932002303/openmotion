@@ -1,0 +1,68 @@
+/* Ultra-lightweight SuperAgent Local MCP Prompt Page (Stage 1 Q2/D3). Design-system tokens only. */
+.om-superagent-prompt-page {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: var(--motion-space-24);
+  background: var(--motion-bg);
+  color: var(--motion-text);
+  overflow-y: auto;
+}
+
+.om-superagent-prompt-card {
+  display: grid;
+  gap: var(--motion-space-16);
+  width: min(100%, 640px);
+  padding: var(--motion-space-24);
+  border: 1px solid var(--motion-border-subtle);
+  border-radius: var(--motion-radius-xl);
+  background: var(--motion-panel);
+  box-shadow: var(--motion-shadow-md);
+}
+
+.om-superagent-prompt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--motion-space-10);
+}
+
+.om-superagent-prompt-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--motion-radius-lg);
+  background: var(--motion-accent-soft);
+  color: var(--motion-accent);
+}
+
+.om-superagent-prompt-card h1 {
+  margin: 0;
+  font-size: var(--motion-text-section);
+  font-weight: var(--motion-weight-semibold);
+  color: var(--motion-strong);
+}
+
+.om-superagent-prompt-lead {
+  margin: 0;
+  font-size: var(--motion-text-body);
+  line-height: var(--motion-leading-body);
+  color: var(--motion-muted);
+}
+
+.om-superagent-prompt-highlights {
+  margin: 0;
+  padding-inline-start: var(--motion-space-20);
+  display: grid;
+  gap: var(--motion-space-6);
+  font-size: var(--motion-text-sm);
+  color: var(--motion-text);
+}
+
+.om-superagent-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--motion-space-10);
+  padding-top: var(--motion-space-4);
+}

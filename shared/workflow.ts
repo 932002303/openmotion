@@ -88,7 +88,32 @@ export const workflowRegistry = {
       codex: 'skills/openmotion-media/references/providers/codex.md',
     },
   },
-  game: { status: 'ready', sections: { start: 'skills/openmotion-game/SKILL.md', provenance: 'skills/openmotion-game/PROVENANCE.md', genres: 'skills/openmotion-game/references/game-genres.md', playable: 'skills/openmotion-game/references/game-playable-ad.md', flow: 'skills/openmotion-game/references/game-flow.md', design: 'skills/openmotion-game/references/game-design-system.md', style: 'skills/openmotion-game/references/game-stylization.md', sprites: 'skills/openmotion-game/references/game-2d-animation.md', animation: 'skills/openmotion-game/references/game-3d-animation.md', procedural: 'skills/openmotion-game/references/game-procedural-animation.md', audio: 'skills/openmotion-game/references/game-audio.md', textures: 'skills/openmotion-game/references/game-textures.md', review: 'skills/openmotion-game/references/review-rubric.md' } },
+  game: {
+    status: 'ready',
+    sections: {
+      start: 'skills/openmotion-game/SKILL.md',
+      provenance: 'skills/openmotion-game/PROVENANCE.md',
+      brief: 'skills/openmotion-game/references/game-brief.md',
+      gates: 'skills/openmotion-game/references/game-gates.md',
+      controls: 'skills/openmotion-game/references/game-3c-modules.md',
+      craft: 'skills/openmotion-game/references/game-feel-craft.md',
+      lookup: 'skills/openmotion-game/references/game-lookup.md',
+      sourcing: 'skills/openmotion-game/references/game-model-sourcing.md',
+      genres: 'skills/openmotion-game/references/game-genres.md',
+      playable: 'skills/openmotion-game/references/game-playable-ad.md',
+      flow: 'skills/openmotion-game/references/game-flow.md',
+      design: 'skills/openmotion-game/references/game-design-system.md',
+      style: 'skills/openmotion-game/references/game-stylization.md',
+      sprites: 'skills/openmotion-game/references/game-2d-animation.md',
+      animation: 'skills/openmotion-game/references/game-3d-animation.md',
+      procedural: 'skills/openmotion-game/references/game-procedural-animation.md',
+      audio: 'skills/openmotion-game/references/game-audio.md',
+      textures: 'skills/openmotion-game/references/game-textures.md',
+      review: 'skills/openmotion-game/references/review-rubric.md',
+      wechat: 'skills/openmotion-game/references/wechat-minigame-port.md',
+      taptap: 'skills/openmotion-game/references/taptap-h5-publish.md',
+    },
+  },
   design: {
     status: 'ready',
     sections: {
@@ -105,7 +130,7 @@ export const workflowRegistry = {
 export const workflowFiles = workflowRegistry.production.sections;
 export const workflowNames = Object.keys(workflowRegistry);
 export const workflowSections = [...new Set(Object.values(workflowRegistry).flatMap(workflow => Object.keys(workflow.sections)))];
-export const phase1WorkflowNames = ['production', 'director', 'template', 'recreate', 'video-to-template', 'media', 'design'];
+export const phase1WorkflowNames = ['production', 'director', 'template', 'recreate', 'video-to-template', 'media', 'design', 'game'];
 export const phase1Skills = ['openmotion-production', 'openmotion-director', 'openmotion-template-to-video', 'openmotion-recreate', 'openmotion-video-to-template'];
 export const supportingSkills = ['openmotion-media', 'openmotion-design'];
 export const packagedSkills = [...phase1Skills, ...supportingSkills];

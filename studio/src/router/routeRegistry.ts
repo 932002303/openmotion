@@ -5,6 +5,7 @@ export type WorkspaceRouteId =
   | 'templates'
   | 'not-found'
   | 'explore'
+  | 'agent'
   | 'mcp'
   | 'brand-kit'
   | 'settings'
@@ -62,6 +63,13 @@ export const workspaceRouteRegistry: readonly WorkspaceRouteDefinition[] = [
     standalone: true,
     trackingPage: 'explore',
     matches: page => page.explore,
+  },
+  {
+    id: 'agent',
+    keepAlive: false,
+    standalone: true,
+    trackingPage: 'creative_studio',
+    matches: page => page.superAgent,
   },
   {
     id: 'mcp',
@@ -144,7 +152,7 @@ export const workspaceRouteRegistry: readonly WorkspaceRouteDefinition[] = [
     id: 'game',
     keepAlive: false,
     standalone: true,
-    trackingPage: 'skills',
+    trackingPage: 'creative_studio',
     matches: page => page.specialty?.id === 'game' && !page.skills,
   },
   {
@@ -202,6 +210,7 @@ export function resolveNavTrackingPage(
 export function isWorkspacePageOpen(page: WorkspacePage, templatesPage: boolean): boolean {
   return templatesPage
     || page.notFound
+    || page.superAgent
     || page.motion
     || Boolean(page.cinemaLanding)
     || Boolean(page.designScene)

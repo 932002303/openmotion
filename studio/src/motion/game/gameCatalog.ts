@@ -1,5 +1,31 @@
-import { gameGenres, gameSettings, gameStyles, type GameBrief, type GameCard, type GameCatalog, type GameCreated, type GameGenre, type GameSetting, type GameStyle, type GameTrailer, type GameHandoff } from '../../../../shared/game-contract';
+import { CURATED_TOP_EARNING_ORDER, TOP_EARNING_GAME_TAG, compareGameCatalogOrder, gameGenres, gameSettings, gameStyles, isListedGameTemplate, isTopEarningGameTags, type GameBrief, type GameCard, type GameCatalog, type GameCreated, type GameGenre, type GameSetting, type GameStyle, type GameTrailer, type GameHandoff } from '../../../../shared/game-contract';
 import { motionApi } from '../useWorkspace';
+
+export type GameCardWithMeta = GameCard & {
+  tags?: string[];
+  topEarning?: boolean;
+  bundleUrl?: string | null;
+  bundleSha256?: string | null;
+  bundleBytes?: number | null;
+};
+
+export type GameCatalogResponse = Omit<GameCatalog, 'games'> & {
+  games: GameCardWithMeta[];
+  playOrigin?: string | null;
+  total?: number;
+  topEarningCount?: number;
+};
+
+// Withdrawal list, TOP赚钱 tag, curated order and comparator have one source: the shared game contract.
+export { CURATED_TOP_EARNING_ORDER, compareGameCatalogOrder, isListedGameTemplate };
+
+/** Prominent curated badge/filter tag for high-grossing mini-game templates (243 official templates). */
+export const TOP_EARNING_TAG = TOP_EARNING_GAME_TAG;
+
+/** Match canonical `TOP赚钱`, legacy lowercase `top赚钱`, and the boolean `topEarning` flag. */
+export function isTopEarningGame(game: Pick<GameCardWithMeta, 'tags' | 'topEarning'>): boolean {
+  return game.topEarning === true || isTopEarningGameTags(game.tags);
+}
 
 export const genreLabels: Record<GameGenre, string> = { shooter: 'Shooter', platformer: 'Platformer', story: 'Story', casual: 'Casual', racing: 'Racing', horror: 'Horror' };
 export const styleLabels: Record<GameStyle, string> = { pixel: 'Pixel art', minimal: 'Minimalist', ascii: 'ASCII art', voxel: 'Voxel', anime: 'Anime', '3d': '3D' };
@@ -21,25 +47,23 @@ export function composeBrief({ prompt, genre, style, setting, multiplayer }: Gam
   return [parts.join(', '), prompt.trim()].filter(Boolean).join('. ');
 }
 
-// Bundled templates keep Explore usable while the local service is starting or older than this Studio.
-const bundledMeta = import.meta.glob('../../../../templates/games/*/game.json', { eager: true, import: 'default' }) as Record<string, Omit<GameCard, 'playUrl' | 'cover' | 'reaction' | 'favorite' | 'source' | 'remixOf'> & { cover: string }>;
+// Bundled templates keep Explore usable as a fallback if catalog HTTP is unavailable.
+const bundledMeta = import.meta.glob('../../../../templates/games/*/game.json', { eager: true, import: 'default' }) as Record<string, Omit<GameCardWithMeta, 'playUrl' | 'cover' | 'reaction' | 'favorite' | 'source' | 'remixOf'> & { cover: string }>;
 const bundledPages = import.meta.glob('../../../../templates/games/*/index.html', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
 const folder = (path: string) => path.split('/').slice(-2, -1)[0];
-
 
 // Original browser games shared publicly by their creators. They open on the creator's page and are not
 // copied into OpenMotion; covers are frames from the creators' own posts, credited on each card.
 const communityCovers = import.meta.glob('./community/*.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const curatedZh: Record<string, [string, string]> = {"saltline": ["Saltline 盐线", "夜雨船厂里的 3D 射击，对抗机器狗和无人机；模型、音效和贴图都由 AI 从零生成。"], "shipwreck": ["安提基特拉沉船", "潜入沉船寻找安提基特拉机械，画面和声音都由一个网页文件里的代码实时生成。"], "sky-reach": ["Sky Reach 天际之旅", "驾驶飞船降落到星球表面，下船步行探索。"], "little-prince": ["小王子：星辰之旅", "把小王子的每个星球做成可探索的水彩 3D 场景，需要浏览器开启硬件加速。"], "voxel-musou": ["方块三国无双", "一个英雄对战 300 个体素士兵，有连招、闪避和无双大招。"], "turbo-kart": ["Turbo Kart 卡丁车", "卡丁车漂移竞速，可以捡道具，作者称一次生成。"]};
-const community = (id: string, title: string, description: string, genre: GameGenre, external: NonNullable<GameCard['external']>, createdAt: string): GameCard => ({
+const community = (id: string, title: string, description: string, genre: GameGenre, external: NonNullable<GameCard['external']>, createdAt: string): GameCardWithMeta => ({
   id: 'community-' + id, title, description, genre, style: '3d', setting: null, multiplayer: false, maxPlayers: 1, status: 'published',
   cover: communityCovers[`./community/${id}.jpg`] ?? null, playUrl: external.url, plays: 0, likes: 0, dislikes: 0, reaction: 0, favorite: false,
   source: 'community', external, remixOf: null, controls: '', createdAt, updatedAt: createdAt,
   i18n: curatedZh[id] ? { 'zh-CN': { title: curatedZh[id][0], description: curatedZh[id][1] } } : undefined,
 });
-// Ordered by views on the creator's original post (2026-11-20): 4.47M, 3.92M, 424K, 400K, 380K, 170K.
 const viralOrder = ['saltline', 'little-prince', 'sky-reach', 'shipwreck', 'turbo-kart', 'voxel-musou'];
-export const communityGames: GameCard[] = [
+export const communityGames: GameCardWithMeta[] = [
   community('saltline', 'Saltline', 'A 3D shooter in a shipyard against robot dogs and drones; models, sound and textures generated from scratch.', 'shooter',
     { url: 'https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp', author: '@felixrieseberg', postUrl: 'https://x.com/felixrieseberg/status/2119925633564463609', model: 'Fable 5.2', embeddable: false }, '2026-11-09T00:00:00.000Z'),
   community('shipwreck', 'Antikythera Dive', 'Dive into a wreck to find the Antikythera mechanism. Graphics and sound are generated by code in one HTML file.', 'story',
@@ -54,7 +78,6 @@ export const communityGames: GameCard[] = [
     { url: 'https://bridge-mind.github.io/turbo-kart-rally/', author: '@bridgemindai', postUrl: 'https://x.com/bridgemindai/status/2102451997395866021', model: 'Opus 5.5', embeddable: true }, '2026-09-22T00:00:00.000Z'),
 ].sort((a, b) => viralOrder.indexOf(a.id.replace('community-', '')) - viralOrder.indexOf(b.id.replace('community-', '')));
 
-// More viral games collected from social media (community/more-games.json), merged by view count after the curated six.
 type MoreGame = { id: string; title: string; description: string; genre: GameGenre; style: GameStyle | null; url: string; author: string; postUrl: string; model: string;
   embeddable: boolean; views?: { value: number; label: string }; ipRisk?: string; zh?: { title?: string; description?: string } };
 const moreGameFiles = import.meta.glob('./community/more-games.json', { eager: true, import: 'default' }) as Record<string, MoreGame[]>;
@@ -68,16 +91,19 @@ for (const item of (Object.values(moreGameFiles)[0] ?? []).filter(item => item.u
   communityGames.push({ ...game, plays: 0, style: item.style ?? game.style, i18n: item.zh ? { 'zh-CN': { title: item.zh.title, description: item.zh.description } } : undefined });
   moreViews.set(game.id, item.views?.value ?? 0);
 }
-// One ranking for every social-media game: views on the creator's original X post (2026-11-20).
 communityGames.sort((a, b) => (moreViews.get(b.id) ?? 0) - (moreViews.get(a.id) ?? 0));
-// Only games that play inside OpenMotion are listed; ones that run solely on the creator's site are left out for now.
 for (let index = communityGames.length - 1; index >= 0; index--) if (!communityGames[index].external?.embeddable) communityGames.splice(index, 1);
 
 import communityBriefs from './community/briefs.json';
 
+/** Look up the optional structured inspiration brief for a community game (never copies source code). */
+export function communityBriefFor(game: Pick<GameCard, 'id'>): unknown {
+  return (communityBriefs as Record<string, unknown>)[game.id.replace(/^community-/, '')];
+}
+
 /** 做同款 for a community game: an original game built from a detailed brief (goal, controls, rules, art, assets, acceptance), never a copy. */
 export function communityRemixPrompt(game: GameCard) {
-  const brief = (communityBriefs as Record<string, unknown>)[game.id.replace(/^community-/, '')];
+  const brief = communityBriefFor(game);
   const lead = `Make an original game in the spirit of "${game.title}". Use original characters, names, story and art; do not copy its code or assets.`;
   return brief ? `${lead}\nFollow this brief, including every acceptance check:\n${JSON.stringify(brief, null, 2)}` : `${lead} ${game.description}`;
 }
@@ -94,6 +120,39 @@ export function storedInstruction(id: string): string | null {
 /** Links that only open on this computer must not be presented as shareable. */
 export const isLocalOnly = (url: string) => url.startsWith('blob:') || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/)/.test(new URL(url, location.href).href);
 
+/** Dynamic independent cookieless static playable domain injected via meta tag or catalog API response (zero hardcoded domains). */
+let runtimeGamePlayOrigin: string | null = null;
+
+export function setRuntimeGamePlayOrigin(origin: string | null | undefined): void {
+  const trimmed = typeof origin === 'string' ? origin.trim().replace(/\/+$/, '') : '';
+  runtimeGamePlayOrigin = trimmed && /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
+export function getRuntimeGamePlayOrigin(): string | null {
+  if (runtimeGamePlayOrigin) return runtimeGamePlayOrigin;
+  if (typeof document !== 'undefined') {
+    const meta = document.head?.querySelector<HTMLMetaElement>('meta[name="openmotion-game-play-origin"]');
+    const content = meta?.content?.trim().replace(/\/+$/, '');
+    if (content && /^https?:\/\//i.test(content)) return content;
+  }
+  return null;
+}
+
+/** Canonical static playable URL on the independent cookieless domain: `${origin}/games/${id}/index.html`. */
+export function buildStaticPlayableUrl(id: string, playOrigin: string): string {
+  return `${playOrigin.replace(/\/+$/, '')}/games/${encodeURIComponent(id)}/index.html`;
+}
+
+/** True when a playable URL lives on an independent origin distinct from the main Studio app origin. */
+export function isCrossOriginPlayableUrl(url: string | null | undefined): boolean {
+  if (!url || !/^https?:\/\//i.test(url)) return false;
+  try {
+    return typeof window !== 'undefined' && new URL(url).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
 // Option artwork generated for OpenMotion (one consistent set for genres, styles and settings).
 const optionArt = import.meta.glob('./art/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const art = (name: string) => optionArt[`./art/${name}.webp`] ?? null;
@@ -101,20 +160,27 @@ export const genreCovers = Object.fromEntries(gameGenres.map(genre => [genre, ar
 export const styleCovers = Object.fromEntries(gameStyles.map(style => [style, art('style-' + style)])) as Record<GameStyle, string | null>;
 export const settingCovers = Object.fromEntries(gameSettings.map(setting => [setting, art('setting-' + setting)])) as Record<GameSetting, string | null>;
 
-// Template covers and assets stay in the template folder and are served by the local game service, so they
-// are not bundled twice. Without the service (the only time this list is shown), a card uses its genre artwork.
-export const bundledGames: GameCard[] = Object.entries(bundledMeta).map(([path, meta]): GameCard => {
-  const id = folder(path);
-  return { ...meta, id, cover: genreCovers[meta.genre] ?? null, playUrl: `bundled:${id}`, reaction: 0, favorite: false, source: 'template', remixOf: null };
-}).sort((a, b) => b.plays - a.plays);
+export const bundledGames: GameCardWithMeta[] = Object.entries(bundledMeta)
+  .map(([path, meta]): GameCardWithMeta => {
+    const id = folder(path);
+    return { ...meta, id, cover: genreCovers[meta.genre] ?? null, playUrl: `bundled:${id}`, reaction: 0, favorite: false, source: 'template', remixOf: null };
+  })
+  .filter(game => isListedGameTemplate(game.id))
+  .sort(compareGameCatalogOrder);
 
 /** A bundled page that loads sibling files (./assets/...) cannot run from a blob URL. */
 export const needsGameService = (html: string) => /["'(]\.?\/?assets\//.test(html);
 
-/** Resolve a playable URL. Service URLs go through the Studio proxy; bundled pages become blob URLs. */
-export async function playableUrl(game: GameCard) {
+/** Resolve a playable URL. Official templates use the independent cookieless static play domain when configured. */
+export async function playableUrl(game: GameCardWithMeta, explicitPlayOrigin?: string | null) {
   if (game.external) return game.external.url;
-  if (game.playUrl.startsWith('bundled:')) {
+  if (game.playUrl && /^https?:\/\//i.test(game.playUrl)) return game.playUrl;
+  const playOrigin = explicitPlayOrigin ?? getRuntimeGamePlayOrigin();
+  if (playOrigin && game.source === 'template') {
+    return buildStaticPlayableUrl(game.id, playOrigin);
+  }
+  // A catalog without a static play origin sends no play URL; in-repo templates still play from the bundle.
+  if (!game.playUrl || game.playUrl.startsWith('bundled:')) {
     const load = Object.entries(bundledPages).find(([path]) => folder(path) === game.id)?.[1];
     if (!load) throw new Error('Game file is missing.');
     const html = await load();
@@ -125,8 +191,8 @@ export async function playableUrl(game: GameCard) {
 }
 
 /** The game's entry HTML, shown in the project view's code tab. */
-export async function gameSource(game: GameCard) {
-  if (game.playUrl.startsWith('bundled:')) {
+export async function gameSource(game: GameCardWithMeta) {
+  if (!game.playUrl || game.playUrl.startsWith('bundled:')) {
     const load = Object.entries(bundledPages).find(([path]) => folder(path) === game.id)?.[1];
     return load ? load() : '';
   }
@@ -136,22 +202,29 @@ export async function gameSource(game: GameCard) {
 }
 
 // A relative cover is a file inside the game folder, served next to the game.
-export const coverUrl = (game: GameCard) => game.cover && !game.cover.startsWith('/') && !/^(blob|data|https?):/.test(game.cover)
-  ?`/motion-api/games/${encodeURIComponent(game.id)}/play/${game.cover}` : game.cover?.replace(/^\/api\//, '/motion-api/') ?? null;
+export const coverUrl = (game: GameCardWithMeta) => game.cover && !game.cover.startsWith('/') && !/^(blob|data|https?):/.test(game.cover)
+  ? `/motion-api/games/${encodeURIComponent(game.id)}/play/${game.cover}` : game.cover?.replace(/^\/api\//, '/motion-api/') ?? null;
 
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 export const gameApi = {
-  catalog: () => motionApi<GameCatalog>('/games'),
+  catalog: async (): Promise<GameCatalogResponse> => {
+    const catalog = await motionApi<GameCatalogResponse>('/games', { suppressAuthRecovery: true });
+    if (catalog.playOrigin) setRuntimeGamePlayOrigin(catalog.playOrigin);
+    return {
+      ...catalog,
+      games: (catalog.games ?? [])
+        .filter(game => game.source !== 'template' || isListedGameTemplate(game.id))
+        .sort(compareGameCatalogOrder),
+    };
+  },
   create: (brief: GameBrief) => motionApi<GameCreated>('/games', json(brief)),
   remix: (id: string) => motionApi<GameCreated>(`/games/${encodeURIComponent(id)}/remix`, json({})),
   play: (id: string) => motionApi<GameCard>(`/games/${encodeURIComponent(id)}/play`, json({})),
   react: (id: string, value: -1 | 0 | 1) => motionApi<GameCard>(`/games/${encodeURIComponent(id)}/reaction`, json({ value })),
   favorite: (id: string, favorite: boolean) => motionApi<GameCard>(`/games/${encodeURIComponent(id)}/favorite`, json({ favorite })),
-  /** Start (or restart) the record-gameplay → compose → render trailer job; read its progress. */
   startTrailer: (id: string) => motionApi<GameTrailer>(`/games/${encodeURIComponent(id)}/trailer`, json({})),
   trailer: (id: string) => motionApi<GameTrailer>(`/games/${encodeURIComponent(id)}/trailer`),
-  /** The full instruction for the user's Agent (game id, brief and steps), for any workspace draft. */
   handoff: (id: string) => motionApi<GameHandoff>(`/games/${encodeURIComponent(id)}/handoff`),
 };
 
