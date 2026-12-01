@@ -16,7 +16,7 @@ const accountHook = vi.hoisted(() => ({
   tracertEnabled: false,
 }));
 vi.mock('./WorkspaceFrame', () => ({ useWorkspaceChrome: () => ({ openHome: vi.fn(), openLibrary: vi.fn(), switchingDisabled: false, navigationCollapsed: false }) }));
-vi.mock('./AccountSettings', () => ({ useAccountSummary: () => ({ account: accountHook.account }), AccountSettings: () => null, buildLoginUrl: () => '/auth/login' }));
+vi.mock('./AccountSettings', () => ({ useAccountSummary: () => ({ account: accountHook.account }), AccountSettings: () => null, buildLoginUrl: () => '/auth/login', plainSignInUrl: () => '/auth/login' }));
 vi.mock('./tracertClient', () => ({
   captureTracertEvent: vi.fn(),
   configureTracert: vi.fn(),

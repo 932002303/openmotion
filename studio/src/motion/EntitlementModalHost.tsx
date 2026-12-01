@@ -10,6 +10,8 @@ import {
 import { gatewayRequest } from './gatewayClient';
 import { notifyProvidersChanged } from './useProviderDirectory';
 import { clearUpgradeIntent, decideUpgradeResume, peekUpgradeIntent } from './upgradeResume';
+import { canResumeToPlans, openResumePlans, resumePlansHref, SIGNIN_RESUME_INTERVAL, type ResumePlansDelivery } from './upgradeResumePlans';
+import { markExternalCheckoutPending } from './entitlementModalBus';
 
 const LazyEntitlementPromoModal = lazy(() =>
   import('./EntitlementPromoModal').then(mod => ({ default: mod.EntitlementPromoModal })),
@@ -29,7 +31,8 @@ export function EntitlementModalHost() {
   }, []);
 
   // A guest who started signing in from an upgrade surface gets that upgrade step back once the account is known:
-  // Free or Go reopen the upgrade modal for the same surface, Plus and above drop it (see upgradeResume.ts).
+  // Free or Go go straight to the OpenDesign plans dialog with the original entry id (upgradeResumePlans.ts); the
+  // in-app upgrade modal is only the fallback when the dialog cannot be opened. Plus and above drop it.
   const { account } = useAccountSummary({ eager: false });
   useEffect(() => {
     const intent = peekUpgradeIntent();
@@ -37,7 +40,24 @@ export function EntitlementModalHost() {
     const decision = decideUpgradeResume(account, intent);
     if (decision.action === 'wait') return;
     clearUpgradeIntent();
-    if (decision.action === 'resume') setRequest(current => current ?? decision.request);
+    if (decision.action !== 'resume') return;
+    const resumed = decision.request;
+    const finish = (delivery: ResumePlansDelivery) => {
+      const toModal = delivery === 'popup_blocked' || delivery === 'unavailable';
+      reportUpgradeResume(resumed, toModal ? 'upgrade_modal' : 'plans_dialog', delivery);
+      if (toModal) {
+        setRequest(current => current ?? resumed);
+        return;
+      }
+      // Only a plans dialog that actually opened elsewhere can bring the guest back from checkout; a blocked or
+      // unavailable open stays in the app, so it must not leave a checkout-return marker for the next focus.
+      markExternalCheckoutPending(resumed.hookId, resumed.entryId, resumed.attribution);
+    };
+    if (!canResumeToPlans(account)) {
+      finish('unavailable');
+      return;
+    }
+    void openResumePlans(resumePlansHref(account, resumed)).then(finish, () => finish('popup_blocked'));
   }, [account]);
 
   useEffect(() => {
@@ -112,4 +132,17 @@ export function EntitlementModalHost() {
       />
     </Suspense>
   );
+}
+
+function reportUpgradeResume(request: EntitlementModalRequest, destination: 'plans_dialog' | 'upgrade_modal', delivery: ResumePlansDelivery) {
+  const attr = entitlementAttributionFields(request.attribution);
+  void import('./tracking').then(({ trackMotion }) => trackMotion('upgrade_resume_open', {
+    page_name: 'studio',
+    hook_id: request.hookId,
+    ...(request.entryId ? { entry_id: request.entryId } : {}),
+    destination,
+    delivery,
+    ...(destination === 'plans_dialog' ? { billing_interval: SIGNIN_RESUME_INTERVAL } : {}),
+    ...attr,
+  }));
 }

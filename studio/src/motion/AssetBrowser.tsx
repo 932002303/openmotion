@@ -15,7 +15,7 @@ import { AssetAudioPreview } from './AssetAudioPreview';
 import { AssetHoverVideo } from './AssetHoverVideo';
 import { SettingsDialog } from './settingsPrimitives';
 import { assetRequest } from './assetClient';
-import { buildLoginUrl } from './AccountSettings';
+import { plainSignInUrl } from './AccountSettings';
 import { readSwrCache, writeSwrCache } from './swrCache';
 import { isDesktopApp, startDesktopBrowserLogin } from '../utils/platformHost';
 export const assetKinds = [{ id: 'all', label: 'All assets', icon: 'folder-open-line' }, { id: 'image', label: 'Images', icon: 'image-line' }, { id: 'video', label: 'Videos', icon: 'movie-line' }, { id: 'audio', label: 'Audio', icon: 'music-2-line' }] as const;
@@ -193,7 +193,7 @@ export function AssetBrowserContent({ browser, onOpen, onCreate, compact = false
   const { t } = useI18n();
   const { kind, query, setQuery, source, setSource, sort, setSort, data, stale, loading, error, authRequired, page, setPage, retry } = browser;
   const startSignIn = () => {
-    const loginUrl = buildLoginUrl();
+    const loginUrl = plainSignInUrl();
     if (isDesktopApp()) {
       void startDesktopBrowserLogin({ loginUrl });
       return;

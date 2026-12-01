@@ -196,6 +196,16 @@ export function buildLoginUrl(returnTo?: string, attribution?: { hookId?: string
   return `/auth/login?${params.toString()}`;
 }
 
+/**
+ * Login address for a plain sign-in (header menu, template use, assets, history, session recovery). Starting one forgets
+ * any upgrade intent saved by an earlier upgrade click, so this sign-in never reopens the plans dialog or upgrade modal.
+ * Upgrade surfaces save their intent with `rememberUpgradeIntent` and use `buildLoginUrl` directly.
+ */
+export function plainSignInUrl(returnTo?: string): string {
+  clearUpgradeIntent();
+  return buildLoginUrl(returnTo);
+}
+
 export function upgradePlan(account: CloudAccountSummary | null | undefined): 'free' | 'go' | undefined {
   const plan = account?.state === 'signed-in' && !account.billingUnavailable ? account.plan?.trim().toLowerCase() : undefined;
   return plan === 'free' || plan === 'go' ? plan : undefined;

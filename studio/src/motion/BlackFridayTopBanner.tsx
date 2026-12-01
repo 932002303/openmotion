@@ -71,7 +71,7 @@ export function BlackFridayTopBanner({ onClose, onExpire, trackingPage }: { onCl
   function claimOffer(event: MouseEvent<HTMLAnchorElement>) {
     markExternalCheckoutPending('bf_banner', entryId);
     // A guest sees the offer on Pricing but buys only after signing in; keep the upgrade step for when they do.
-    if (account?.state === 'signed-out') rememberUpgradeIntent('bf_banner');
+    if (account?.state === 'signed-out') rememberUpgradeIntent('bf_banner', undefined, { entryId });
     // Stamp the click time on the address the browser is about to open, then replace the id for the next click.
     const targetUrl = upgradeHref(entryId);
     void trackMotion('ui_click', { page_name: trackingPage, area: 'campaign_banner', element: 'claim_offer', campaign_id: BLACK_FRIDAY_CAMPAIGN, entry_id: entryId, hook_id: 'bf_banner', destination: upgradeDestination(targetUrl), interaction_method: method(event) });

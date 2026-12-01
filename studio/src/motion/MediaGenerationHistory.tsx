@@ -16,7 +16,7 @@ import { AssetGenerationPlaceholder } from './AssetGenerationPlaceholder';
 import { hasSavedGeneration } from './assetTasks';
 import { GallerySearchField } from './GalleryFilters';
 import type { useAssetBrowser } from './AssetBrowser';
-import { buildLoginUrl } from './AccountSettings';
+import { plainSignInUrl } from './AccountSettings';
 import { isDesktopApp, startDesktopBrowserLogin } from '../utils/platformHost';
 import {
   dayKey,
@@ -684,7 +684,7 @@ export function MediaGenerationHistory({
               className="om-button h-auto"
               data-primary
               onClick={() => {
-                const loginUrl = buildLoginUrl();
+                const loginUrl = plainSignInUrl();
                 if (isDesktopApp()) {
                   void startDesktopBrowserLogin({ loginUrl });
                   return;

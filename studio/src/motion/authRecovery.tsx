@@ -4,7 +4,7 @@ import { RemixIcon } from '../icons/RemixIcons';
 import { useI18n } from '../i18n/I18n';
 import { isDesktopApp, startDesktopBrowserLogin } from '../utils/platformHost';
 import { WORKSPACE_LOCATION_CHANGED } from '../utils/workspaceHistory';
-import { buildLoginUrl } from './AccountSettings';
+import { plainSignInUrl } from './AccountSettings';
 import * as tracking from './pageTracking';
 import { clearUpgradeIntent } from './upgradeResume';
 import {
@@ -114,7 +114,7 @@ export function AuthRecoveryNotice({
         projectId: pendingDraft?.projectId,
       });
     }
-    const url = buildLoginUrl(targetReturnTo);
+    const url = plainSignInUrl(targetReturnTo);
     if (onLoginNavigate) {
       onLoginNavigate(url);
     } else if (isDesktopApp()) {

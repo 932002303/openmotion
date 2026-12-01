@@ -89,4 +89,14 @@ describe('upgrade intent across sign-in', () => {
     expect(decideUpgradeResume(account('plus'), intent).action).toBe('drop');
     expect(decideUpgradeResume(account('max'), intent).action).toBe('drop');
   });
+
+  it('keeps the original entry id for the plans dialog and ignores a malformed one', () => {
+    const entryId = '11111111-2222-4333-8444-555555555555';
+    rememberUpgradeIntent('bf_banner', undefined, { entryId, now: 1_000 });
+    expect(peekUpgradeIntent(2_000)?.entryId).toBe(entryId);
+    const resumed = decideUpgradeResume(account('free'), peekUpgradeIntent(2_000)!);
+    expect(resumed.action === 'resume' && resumed.request.entryId).toBe(entryId);
+    rememberUpgradeIntent('bf_banner', undefined, { entryId: 'javascript:alert(1)' });
+    expect(peekUpgradeIntent()?.entryId).toBeUndefined();
+  });
 });

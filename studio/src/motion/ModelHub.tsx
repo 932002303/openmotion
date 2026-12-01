@@ -22,6 +22,7 @@ import { HubVideoWall } from './HubVideoWall';
 import { reportHubCardImpression, reportHubClick, reportHubPageView } from './exploreTracking';
 import { BLACK_FRIDAY_CAMPAIGN, campaignPlansHref, campaignPricingUrl, campaignUpgradeHref, canOpenPlansDirectly, newCampaignEntryId, pricingLinkTargetProps, upgradeDestination, useBlackFridayActive } from './campaignAttribution';
 import { hasEntitlementModalListeners, markExternalCheckoutPending, openEntitlementModal, useCloudWebMode } from './entitlementModalBus';
+import { rememberUpgradeIntent } from './upgradeResume';
 import { useTemplateImpressions } from './useTemplateImpressions';
 import { BackToExploreButton } from './BackToExploreButton';
 import { X_VIDEO_ESCAPE_EVENT, isXVideoUrl, xVideoDocument } from './xVideoEmbed';
@@ -415,6 +416,8 @@ export function ModelHub({ id, onExplore, onProvider, onOpenMcp, onModel, onUse,
   const claimPromo = (event: React.MouseEvent<HTMLAnchorElement>) => {
     const clickedEntryId = entryId;
     markExternalCheckoutPending('bf_hub', clickedEntryId);
+    // A guest may sign in inside the plugin instead of on Pricing; keep the upgrade step for after that sign-in.
+    if (account.account?.state === 'signed-out') rememberUpgradeIntent('bf_hub', undefined, { entryId: clickedEntryId });
     const targetUrl = upgradeHref(clickedEntryId);
     track('hub_hero', 'claim_offer', {
       campaignId: BLACK_FRIDAY_CAMPAIGN,

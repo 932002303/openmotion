@@ -16,6 +16,7 @@ import {
   readBlackFridayCountdown,
 } from './campaignAttribution';
 import { markExternalCheckoutPending } from './entitlementModalBus';
+import { rememberUpgradeIntent } from './upgradeResume';
 import {
   MAGI2_MODAL_OPEN_EVENT,
   isMagi2ModalOpen,
@@ -855,6 +856,8 @@ export function ExploreBlackFridayHero({ active = true, onExpire }: { active?: b
   const claimOffer = (event: MouseEvent<HTMLAnchorElement>) => {
     const clickedEntryId = entryId;
     markExternalCheckoutPending('bf_hero', clickedEntryId);
+    // A guest may sign in inside the plugin instead of on Pricing; keep the upgrade step for after that sign-in.
+    if (account?.state === 'signed-out') rememberUpgradeIntent('bf_hero', undefined, { entryId: clickedEntryId });
     const targetUrl = upgradeHref(clickedEntryId);
     void trackMotion('ui_click', {
       page_name: 'explore',

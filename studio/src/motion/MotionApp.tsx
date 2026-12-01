@@ -18,7 +18,7 @@ import { writeWorkspaceHistory } from '../utils/workspaceHistory';
 import { editorProjectIdFromPath, isNotFoundSpaPath, isStandaloneSpaPath } from '../../../shared/spa-routes';
 import { StudioRouterProvider } from '../router/createAppRouter';
 import { readWorkspacePage } from './workspacePageRouting';
-import { buildLoginUrl } from './AccountSettings';
+import { plainSignInUrl } from './AccountSettings';
 import type { AuthRecoveryDetail } from './authRecoveryStore';
 import { isDesktopApp, startDesktopBrowserLogin } from '../utils/platformHost';
 
@@ -222,7 +222,7 @@ function MotionAppContent() {
 function ProjectAuthRequiredScreen({ sessionExpired }: { sessionExpired: boolean }) {
   const { t } = useI18n();
   const handleSignIn = () => {
-    const loginUrl = buildLoginUrl();
+    const loginUrl = plainSignInUrl();
     if (isDesktopApp()) {
       void startDesktopBrowserLogin({ loginUrl });
       return;

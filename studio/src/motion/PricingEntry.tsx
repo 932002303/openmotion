@@ -47,7 +47,7 @@ export function PricingEntry({ trackingPage }: { trackingPage: CreativePage }) {
   function open(event: MouseEvent<HTMLAnchorElement>) {
     markExternalCheckoutPending('header_pricing', entryId);
     // A guest sees prices first and has to sign in to buy; keep the upgrade step for when they sign in here.
-    if (account?.state === 'signed-out') rememberUpgradeIntent('header_pricing');
+    if (account?.state === 'signed-out') rememberUpgradeIntent('header_pricing', undefined, { entryId });
     // Stamp the click time on the address the browser is about to open, then replace the id for the next click.
     const targetUrl = resolveHref(entryId);
     void trackMotion('ui_click', { page_name: trackingPage, area: 'header', element: 'open_pricing', ...(campaign ? { campaign_id: BLACK_FRIDAY_CAMPAIGN } : {}), entry_id: entryId, hook_id: 'header_pricing',

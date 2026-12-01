@@ -139,6 +139,13 @@ export const omEvents = {
     last_stage: accountStages, last_result: ['started', 'success', 'failed'], error_kind: accountErrorKinds, browser_opened: 'boolean',
     receipt: ['accepted', 'rejected'], exit_code: 'integer', duration_ms: 'integer', prepare_ms: 'integer', link_ms: 'integer', approved_ms: 'integer' },
     required: ['attempt_id', 'outcome', 'connector_version', 'resumed', 'duration_ms'] },
+  // The upgrade step continued after a guest signed in from an upgrade surface on a Free or Go account: the OpenDesign
+  // plans dialog opened directly (`plans_dialog`), or the in-app upgrade modal when the dialog could not open. entry_id
+  // is the od_entry_id of the original upgrade click when known, so sign-in -> plans dialog -> checkout joins one entry.
+  upgrade_resume_open: { producers: ['studio'], fields: { page_name: ['studio'], hook_id: entitlementHookIds, entry_id: 'uuid',
+    destination: ['plans_dialog', 'upgrade_modal'], delivery: ['same_tab', 'external', 'new_tab', 'popup_blocked', 'unavailable'],
+    billing_interval: ['monthly'], ...entitlementAttribution },
+    required: ['hook_id', 'destination', 'delivery'] },
   entitlement_refresh_result: { producers: ['studio'], fields: { outcome: ['success', 'failure'], hook_id: entitlementHookIds, entry_id: 'uuid', plan_before: 'code', plan_after: 'code', ...entitlementAttribution },
     required: ['outcome'] },
   work_generation_stage: { producers: ['mcp', 'worker'], fields: {
