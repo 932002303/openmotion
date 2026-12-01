@@ -13,11 +13,12 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 12px;
   padding: 8px 20px;
 }
+.om-mcp-entitlement-copy { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .om-mcp-entitlement-dot { width: 6px; height: 6px; flex: none; }
-.om-mcp-entitlement-cta { display: inline-flex; align-items: center; gap: 4px; }
+.om-mcp-entitlement-cta { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 
 /* Full-bleed Ambient Hero Zone */
 .om-mcp-ambient-wrap { position: relative; overflow: hidden; }
@@ -48,13 +49,14 @@
 [data-motion-studio] .om-mcp-client-ico :is(svg, img) { width: 16px; height: 16px; display: block; }
 
 /* Spacious Hero Centerpiece */
-.om-mcp-hero-top { padding: 120px 0 116px; text-align: center; max-width: 920px; margin-inline: auto; }
+.om-mcp-hero-top { padding: clamp(52px, 7dvh, 96px) 0 clamp(64px, 8dvh, 96px); text-align: center; max-width: 920px; margin-inline: auto; }
 .om-mcp-hero-h1 { margin: 0 0 32px; display: flex; flex-direction: column; align-items: center; }
 .om-application[data-has-bf-banner="true"] .om-mcp-hero-h1 {
   position: relative;
   inset-block-start: calc(-1 * var(--motion-space-16));
 }
 .om-mcp-h1-line { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .22em; }
+.om-mcp-h1-brand-group { display: inline-flex; align-items: center; gap: .22em; white-space: nowrap; }
 .om-mcp-h1-agent { min-width: 0; }
 .om-mcp-h1-logo { display: inline-flex; align-items: center; justify-content: center; width: .96em; height: .96em; padding: .14em; flex: none; }
 [data-motion-studio] .om-mcp-h1-logo .om-avatar,
@@ -282,4 +284,10 @@
 @container (max-width: 720px) {
   .om-mcp-stage-layout, .om-mcp-template-grid, .om-mcp-policy-grid, .om-mcp-tool-grid, .om-mcp-capability-grid { grid-template-columns: minmax(0, 1fr); }
   .om-mcp-site-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 640px) {
+  .om-mcp-entitlement-strip { justify-content: space-between; padding-inline: 14px; text-align: left; }
+  .om-mcp-entitlement-copy { flex: 1 1 200px; align-items: flex-start; }
+  .om-mcp-entitlement-dot { margin-top: 6px; }
+  .om-mcp-hero-note { text-align: left; justify-content: flex-start; width: 100%; }
 }

@@ -293,9 +293,11 @@ describe('OpenGame Stage 1 — Unified Multi-Client Modal', () => {
     expect(document.querySelector('[data-testid="doubao-http-guide"]')).not.toBeNull();
     expect(document.body.textContent).toContain('Streamable HTTP');
 
-    // Claude Desktop shows local disk write limitation warning & switch buttons
+    // Claude Desktop shows local disk write limitation warning & switch buttons without internal Stage 1 jargon
     await act(async () => document.querySelector<HTMLButtonElement>('[data-client-id="desktop"]')!.click());
-    expect(document.querySelector('[data-testid="claude-desktop-disk-warning"]')).not.toBeNull();
+    const desktopWarning = document.querySelector('[data-testid="claude-desktop-disk-warning"]');
+    expect(desktopWarning).not.toBeNull();
+    expect(desktopWarning?.textContent).not.toContain('Stage 1');
 
     // Other MCP clients shows VS Code install link
     await act(async () => document.querySelector<HTMLButtonElement>('[data-client-id="mcp"]')!.click());
@@ -341,6 +343,7 @@ describe('OpenGame Stage 1 — Unified Multi-Client Modal', () => {
     expect(copied).toContain('START_MARKER');
     expect(copied).toContain('END_MARKER');
     expect(onNotify).toHaveBeenLastCalledWith(expect.stringContaining(String(MAX_PROTOCOL_PROMPT_CHARS)), 'info');
+    expect(document.querySelector('[data-testid="game-modal-inline-status"]')?.textContent).toContain(String(MAX_PROTOCOL_PROMPT_CHARS));
 
     // Cursor Copy & Open also preserves full >4,000-char prompt in clipboard and triggers degraded notice
     await act(async () => document.querySelector<HTMLButtonElement>('[data-client-id="cursor"]')!.click());
@@ -491,6 +494,23 @@ describe('OpenGame Stage 1 — Game Studio 288+ Market, Guest Zero-Error & Indep
     expect(document.querySelector('[aria-label="Add to favorites"]')).toBeNull();
     expect(document.querySelectorAll('[data-testid="game-detail-remix-btn"]')).toHaveLength(1);
     expect(document.querySelectorAll('[data-testid="game-detail-share-btn"]')).toHaveLength(1);
+
+    // Close detail view, verify localized Top Earning filter label, 0-result Reset filters button, and registered dock icon
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('[aria-label="Back to the game market"]')!.click();
+    });
+    expect(document.querySelector('[data-testid="game-filter-top-earning"]')?.textContent).toContain('Top Earning');
+    const searchInput = document.querySelector<HTMLInputElement>('input[aria-label="Search games"]')!;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      setter.call(searchInput, 'zzznonexistentgame999');
+      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const resetBtn = document.querySelector<HTMLButtonElement>('[data-testid="game-reset-filters-btn"]');
+    expect(resetBtn).not.toBeNull();
+    await act(async () => resetBtn!.click());
+    expect(searchInput.value).toBe('');
+    expect(document.querySelector('.om-game-dock-toggle svg')?.getAttribute('data-remix-icon')).toBe('arrow-down-s-line');
   });
 });
 
@@ -520,6 +540,7 @@ describe('OpenGame Stage 1 — Ultra-Lightweight SuperAgent Prompt Page', () => 
     });
 
     expect(document.querySelector('[data-testid="superagent-local-mcp-prompt"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="superagent-local-mcp-prompt"]')?.textContent).not.toContain('Stage 2');
     await act(async () => {
       document.querySelector<HTMLButtonElement>('[data-testid="superagent-configure-mcp-btn"]')!.click();
     });

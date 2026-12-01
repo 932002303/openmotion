@@ -215,7 +215,7 @@ export function AssetsGuestEmptyState() {
   return (
     <section className="om-assets-guest-empty" aria-label={t('Sign in to access your asset library')}>
       <div className="om-assets-guest-icon" aria-hidden="true">
-        <RemixIcon name="folder-image-line" size={28} />
+        <RemixIcon name="folder-open-line" size={28} />
       </div>
       <h2 className="om-title">{t('Sign in to access your asset library')}</h2>
       <p className="om-muted">{t('Your generated images, videos, audio clips, and reusable media stay synced across devices once you sign in.')}</p>

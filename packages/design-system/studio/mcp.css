@@ -67,7 +67,7 @@
 [data-motion-studio] .om-mcp-client-ico { color: var(--motion-mcp-dock-ink); }
 [data-motion-studio] .om-mcp-client-ico .om-avatar { background: transparent; border: 0; }
 [data-motion-studio] .om-mcp-client-ico .om-mcp-generic-icon { color: inherit; border-radius: var(--motion-radius-sm); }
-[data-motion-studio]:not([data-theme="paper"]) .om-mcp-client-ico [data-provider="cursor-agent"] img { filter: brightness(0) invert(1); }
+[data-motion-studio]:not([data-theme="paper"]) .om-mcp-client-ico :is([data-provider="cursor-agent"], [data-provider="openai"]) img { filter: brightness(0) invert(1); }
 
 /* Spacious Hero H1 with inline Agent + OpenDesign brand pills */
 .om-mcp-hero-h1 {

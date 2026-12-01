@@ -885,7 +885,7 @@ function WorkspaceFrameInner({ children, waitForSaves, projectId, sessionId, blo
     </Dialog.Root>
     <OverlayLayer {...overlaySharedProps} placement="portal" />
     <EntitlementModalHost />
-    <Magi2LaunchModal trackingPage={navTrackingPage} suppressed={hostChrome || presentation.embedded} />
+    <Magi2LaunchModal trackingPage={navTrackingPage} suppressed={hostChrome || presentation.embedded || page.specialty?.id === 'game' || page.superAgent} />
   </WorkspaceChromeContext.Provider>;
 }
 

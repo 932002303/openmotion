@@ -284,6 +284,8 @@ export function syncOneTapAnchorPosition(bfBannerVisible: boolean): HTMLElement 
   anchor.style.right = '16px';
   anchor.style.top = `${topPx}px`;
   anchor.style.zIndex = '900';
+  anchor.style.colorScheme = 'normal';
+  anchor.style.background = 'transparent';
   return anchor;
 }
 

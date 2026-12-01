@@ -1,7 +1,5 @@
 import { Button } from 'open-design-ui/button';
 import { useState } from 'react';
-import { StudioToastViewport } from '../components/StudioToastViewport';
-import { useToast } from '../hooks/useToast';
 import { useI18n } from '../i18n/I18n';
 import { RemixIcon } from '../icons/RemixIcons';
 import { GameAgentLaunchModal } from './game/GameAgentLaunchModal';
@@ -9,7 +7,7 @@ import { reportOpenGameMcpGuideClick } from './game/gameTracking';
 import './superAgentPromptPage.css';
 
 /**
- * Ultra-lightweight SuperAgent Local MCP Prompt Page (Stage 1 Q2 / D3).
+ * Ultra-lightweight SuperAgent Local MCP Prompt Page (Q2 / D3).
  * Intentionally static — does NOT ship the 50+ file desktop SuperAgent runtime or Surprise Me swipe feed.
  * Clearly informs visitors that Cloud SuperAgent is coming soon and routes them to Cloud MCP setup or Game Studio Remix.
  */
@@ -23,7 +21,6 @@ export function SuperAgentPromptPage({
   onOpenAccountTokens: () => void;
 }) {
   const { t } = useI18n();
-  const toast = useToast();
   const [modalOpen, setModalOpen] = useState(false);
 
   const openMcpModal = () => {
@@ -46,13 +43,22 @@ export function SuperAgentPromptPage({
         </h1>
 
         <p className="om-superagent-prompt-lead">
-          {t('Hosted cloud SuperAgent workspaces are launching next in Stage 2. Right now, you can connect OpenDesign Cloud MCP inside Codex, Claude Code, Cursor, DeepSeek Harness, WorkBuddy, or Doubao Work to unlock the full OpenGame toolkit locally.')}
+          {t('Hosted cloud SuperAgent workspaces are coming soon. Right now, you can connect OpenDesign Cloud MCP inside Codex, Claude Code, Cursor, DeepSeek Harness, WorkBuddy, or Doubao Work to unlock the full OpenGame toolkit locally.')}
         </p>
 
         <ul className="om-superagent-prompt-highlights">
-          <li>{t('Browse & remix 274+ official playable templates and 4 starter kits directly from your local Agent.')}</li>
-          <li>{t('Search 10 open 2D/3D free asset sources and generate AI images, music, SFX, and voice via Cloud MCP.')}</li>
-          <li>{t('Follow all 21 OpenGame development guides, including fast greybox preview and TapTap / WeChat porting.')}</li>
+          <li>
+            <RemixIcon name="check-line" size={16} aria-hidden="true" />
+            <span>{t('Browse & remix 274+ official playable templates and 4 starter kits directly from your local Agent.')}</span>
+          </li>
+          <li>
+            <RemixIcon name="check-line" size={16} aria-hidden="true" />
+            <span>{t('Search 10 open 2D/3D free asset sources and generate AI images, music, SFX, and voice via Cloud MCP.')}</span>
+          </li>
+          <li>
+            <RemixIcon name="check-line" size={16} aria-hidden="true" />
+            <span>{t('Follow all 21 OpenGame development guides, including fast greybox preview and TapTap / WeChat porting.')}</span>
+          </li>
         </ul>
 
         <div className="om-superagent-prompt-actions">
@@ -100,11 +106,8 @@ export function SuperAgentPromptPage({
             setModalOpen(false);
             onOpenAccountTokens();
           }}
-          onNotify={(message, tone) => toast.showToast(message, tone, 'feedback')}
         />
       )}
-
-      <StudioToastViewport {...toast} />
     </main>
   );
 }

@@ -111,6 +111,14 @@ export function McpConnectionPage({
   const feedback = setupResult?.clientId === client.id ? setupResult : null;
   const setupCopied = feedback?.copied;
 
+  // Keep the active client tab centered in the horizontal dock on narrow/mobile viewports.
+  useEffect(() => {
+    const activeTab = page.current?.querySelector<HTMLElement>('.om-mcp-client-dock [role="tab"][aria-selected="true"]');
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      activeTab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+  }, [client.id]);
+
   // One page view per opening, with the control that opened it and the client tab it opened on.
   useEffect(() => { tracking.reportMcpPageView(entry, clientKey, hasProject); }, []);
 
@@ -369,7 +377,10 @@ export function McpConnectionPage({
   const primaryCtaIcon = desktop ? 'arrow-down-s-line' : cursorDeeplink ? 'arrow-right-up-line' : 'file-copy-line';
 
   const [heroLine1Before, heroLine1After = ''] = t('In {agent}', { agent: '__AGENT__' }).split('__AGENT__');
-  const [heroLine2Before, heroLine2After = ''] = t('Build playable games & editable videos with {brand}', { brand: '__BRAND__' }).split('__BRAND__');
+  const [heroLine2BeforeRaw, heroLine2After = ''] = t('Build playable games & editable videos with {brand}', { brand: '__BRAND__' }).split('__BRAND__');
+  const heroLine2TrailingPrep = /^(.*\S)\s+(with)$/i.exec(heroLine2BeforeRaw.trim());
+  const heroLine2Lead = heroLine2TrailingPrep ? heroLine2TrailingPrep[1] : heroLine2BeforeRaw.trim();
+  const heroLine2BrandPrefix = heroLine2TrailingPrep ? heroLine2TrailingPrep[2] : '';
   const [entitlementBefore, entitlementAfter] = t('Sign in with OpenDesign to view {details}.', { details: '__DETAILS__' }).split('__DETAILS__');
   const openGameStudio = () => {
     const gameStudio = findTechniqueStudio('game');
@@ -397,8 +408,10 @@ export function McpConnectionPage({
 
       {!inSettings && !signedIn && (
         <div className="om-mcp-entitlement-strip">
-          <span className="om-mcp-entitlement-dot" aria-hidden="true" />
-          <span>{entitlementBefore}<strong>{t('available models and usage')}</strong>{entitlementAfter}</span>
+          <span className="om-mcp-entitlement-copy">
+            <span className="om-mcp-entitlement-dot" aria-hidden="true" />
+            <span>{entitlementBefore}<strong>{t('available models and usage')}</strong>{entitlementAfter}</span>
+          </span>
           <Button variant="plain" className="om-mcp-entitlement-cta" onClick={() => {
             click('mcp_resources', 'sign_in');
             if (cloudWeb && !isDesktopApp() && hasEntitlementModalListeners()) {
@@ -441,11 +454,14 @@ export function McpConnectionPage({
                 {heroLine1After.trim() ? <span>{heroLine1After.trim()}</span> : null}
               </span>
               <span className="om-mcp-h1-line">
-                {heroLine2Before.trim() ? <span>{heroLine2Before.trim()}</span> : null}
-                <span className="om-mcp-h1-logo om-mcp-h1-od" aria-hidden="true">
-                  <img src={designSystemAsset(brand.loadingMark)} alt="" />
+                {heroLine2Lead ? <span>{heroLine2Lead}</span> : null}
+                <span className="om-mcp-h1-brand-group">
+                  {heroLine2BrandPrefix ? <span>{heroLine2BrandPrefix}</span> : null}
+                  <span className="om-mcp-h1-logo om-mcp-h1-od" aria-hidden="true">
+                    <img src={designSystemAsset(brand.loadingMark)} alt="" />
+                  </span>
+                  <span>OpenDesign</span>
                 </span>
-                <span>OpenDesign</span>
                 {heroLine2After.trim() ? <span>{heroLine2After.trim()}</span> : null}
               </span>
             </h1>

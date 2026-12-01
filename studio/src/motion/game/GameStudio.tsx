@@ -40,7 +40,6 @@ import {
   storedInstruction,
   styleCovers,
   styleLabels,
-  TOP_EARNING_TAG,
   type GameCardWithMeta,
 } from './gameCatalog';
 import { reportOpenGameMcpGuideClick } from './gameTracking';
@@ -290,7 +289,7 @@ export function GameStudio({
   const rowTitle = category === 'all'
     ? t('All games')
     : category === 'top-earning'
-      ? TOP_EARNING_TAG
+      ? t('Top Earning')
       : category === 'portrait'
         ? t('Portrait games')
         : t('{genre} games', { genre: t(genreLabels[category]) });
@@ -309,7 +308,7 @@ export function GameStudio({
   const renderComposer = (mode: 'hero' | 'dock') =>
     <div className="om-game-composer" data-mode={mode} onFocus={() => mode === 'dock' && setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
       {mode === 'dock' && <IconButton variant="ghost" className="motion-icon-button om-game-dock-toggle" aria-expanded={expanded} aria-label={expanded ? t('Collapse') : t('Expand')}
-        onClick={() => { setToggled(!expanded); if (expanded) { setFocused(false); setMenu('genre'); input.current?.blur(); } }} icon={<RemixIcon name={expanded ? 'arrow-down-s-line' : 'arrow-up-s-line'} size={18} />} />}
+        onClick={() => { setToggled(!expanded); if (expanded) { setFocused(false); setMenu('genre'); input.current?.blur(); } }} icon={<RemixIcon name="arrow-down-s-line" className={expanded ? undefined : 'rotate-180'} size={18} />} />}
       <div className="om-game-options" role="group" aria-label={menu === 'genre' ? t('Genre') : menu === 'style' ? t('Style') : t('Setting')} data-menu={menu} data-collapsed={mode === 'dock' && !expanded}>
         {options.map(option => <Button key={option.id} variant="plain" className="om-game-option" aria-pressed={option.selected} onClick={option.pick}>
           {option.cover !== undefined && <span className="om-game-option-art">{option.cover && <img src={option.cover} alt="" />}</span>}
@@ -395,7 +394,7 @@ export function GameStudio({
               <RemixIcon name="layout-grid-line" size={15} />{t('All')}
             </Button>
             <Button variant="plain" role="tab" className="om-game-genre-chip" data-testid="game-filter-top-earning" aria-selected={category === 'top-earning'} onClick={() => setCategory('top-earning')}>
-              <RemixIcon name="sparkling-fill" size={15} />{TOP_EARNING_TAG}{topEarningCount > 0 ? ` (${topEarningCount})` : ''}
+              <RemixIcon name="sparkling-fill" size={15} />{t('Top Earning')}{topEarningCount > 0 ? ` (${topEarningCount})` : ''}
             </Button>
             {gameGenres.map(id => <Button key={id} variant="plain" role="tab" className="om-game-genre-chip" aria-selected={category === id} onClick={() => setCategory(id)}>
               {genreCovers[id] && <img src={genreCovers[id]!} alt="" />}{t(genreLabels[id])}</Button>)}
@@ -411,7 +410,21 @@ export function GameStudio({
         {rows.filter(row => row.games.length || row.id === 'all').map(row => <section key={row.id} className="om-game-row" aria-label={row.title}>
           {row.id !== 'featured' && <header><h2 className="om-subtitle"><RemixIcon name={row.icon} size={16} />{row.title}</h2></header>}
           {row.games.length ? <GameMasonry games={row.games} render={game => <GameTile key={game.id} game={game} locale={locale} onOpen={() => open(game)} />} />
-            : <div className="om-discovery-empty"><span>{t('No games match these filters.')}</span></div>}
+            : <div className="om-discovery-empty om-game-empty-state">
+                <RemixIcon name="search-line" size={24} aria-hidden="true" />
+                <span>{t('No games match these filters.')}</span>
+                {(query.trim() || category !== 'all') && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="om-button h-auto"
+                    data-testid="game-reset-filters-btn"
+                    onClick={() => { setQuery(''); setCategory('all'); }}
+                  >
+                    {t('Reset filters')}
+                  </Button>
+                )}
+              </div>}
         </section>)}
       </section>
     </div>
@@ -444,7 +457,6 @@ export function GameStudio({
           setLaunchModal(null);
           onOpenAccountTokens();
         } : undefined}
-        onNotify={notify}
       />
     )}
 
@@ -489,7 +501,7 @@ function GameTile({ game, locale, onOpen }: { game: GameCardWithMeta; locale: st
     <Button variant="plain" className="om-game-tile-cover" onClick={onOpen} aria-label={label}>
       {cover && game.orientation === 'portrait' && <img className="om-game-tile-backdrop" src={cover} alt="" loading="lazy" decoding="async" />}
       {cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : <span className="om-game-tile-placeholder">{title}</span>}
-      {topEarning && !status && !(game.external && !game.external.embeddable) && <span className="om-game-tag-featured"><RemixIcon name="sparkling-fill" size={12} />{TOP_EARNING_TAG}</span>}
+      {topEarning && !status && !(game.external && !game.external.embeddable) && <span className="om-game-tag-featured"><RemixIcon name="sparkling-fill" size={12} />{t('Top Earning')}</span>}
       {game.orientation === 'portrait' && !game.multiplayer && <span className="om-game-badge"><RemixIcon name="smartphone-line" size={13} />{t('Portrait')}</span>}
       {status && <span className="om-game-status" data-tone={game.status}>{game.status === 'building' && <RemixIcon name="loader-4-line" size={13} />}{t(status)}</span>}
       {game.external && !game.external.embeddable && <span className="om-game-status"><RemixIcon name="external-link-line" size={13} />{t('External link')}</span>}
@@ -622,7 +634,7 @@ function GameProject({
     <header className="om-game-project-top">
       <IconButton ref={close} variant="ghost" className="motion-icon-button" aria-label={t('Back to the game market')} onClick={onClose} icon={<RemixIcon name="arrow-left-line" size={18} />} />
       <h1 className="om-subtitle">{gameTitle(game)}</h1>
-      {isTopEarningGame(game) && <span className="om-game-tag-pill"><RemixIcon name="sparkling-fill" size={13} />{TOP_EARNING_TAG}</span>}
+      {isTopEarningGame(game) && <span className="om-game-tag-pill"><RemixIcon name="sparkling-fill" size={13} />{t('Top Earning')}</span>}
     </header>
     <aside className="om-game-project-side">
       <div className="om-game-project-body">
@@ -677,9 +689,9 @@ function GameProject({
             icon={<RemixIcon name="share-forward-line" size={17} />}
           />
           {game.external && (
-            <a className="om-button h-auto" href={game.external.postUrl} target="_blank" rel="noopener noreferrer">
+            <a className="om-button h-auto om-game-external-credit" href={game.external.postUrl} target="_blank" rel="noopener noreferrer">
               <RemixIcon name="external-link-line" size={15} />
-              {t('Made by {author} · {model}', { author: game.external.author, model: game.external.model })}
+              <span>{t('Made by {author} · {model}', { author: game.external.author, model: game.external.model })}</span>
             </a>
           )}
         </footer>

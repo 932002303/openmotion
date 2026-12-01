@@ -91,7 +91,9 @@ export function GameAgentLaunchModal({
   const [clientId, setClientId] = useState<GameMcpClientId>(initialClient);
   const [customNotes, setCustomNotes] = useState('');
   const [clipboardFallback, setClipboardFallback] = useState<string | null>(null);
+  const [inlineNotice, setInlineNotice] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
   const fallbackRef = useRef<HTMLTextAreaElement>(null);
+  const clientsListRef = useRef<HTMLDivElement>(null);
 
   const endpoints = useMemo(() => resolveGameMcpEndpoints(info), [info]);
   const configs = useMemo(() => buildGameClientConfigs(info, promptLocale), [info, promptLocale]);
@@ -152,7 +154,15 @@ export function GameAgentLaunchModal({
 
   useEffect(() => {
     setClipboardFallback(null);
+    setInlineNotice(null);
   }, [clientId, target]);
+
+  useEffect(() => {
+    const activeTab = clientsListRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      activeTab.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+  }, [clientId]);
 
   useEffect(() => {
     if (clipboardFallback && fallbackRef.current) {
@@ -220,13 +230,18 @@ export function GameAgentLaunchModal({
     });
   };
 
+  const notifyInline = (message: string, tone: 'info' | 'error') => {
+    setInlineNotice({ tone, text: message });
+    onNotify?.(message, tone);
+  };
+
   /** Always write to clipboard FIRST, then launch protocol URI when requested. */
   const executePromptAction = async (mode: 'copy' | 'copy_and_open') => {
     const copied = await copyTextToClipboard(prompt);
     if (!copied) {
       setClipboardFallback(prompt);
       reportCopyOrLaunch(mode, 'fallback_manual');
-      onNotify?.(t('Clipboard access was blocked. Select and copy the prompt below.'), 'error');
+      notifyInline(t('Clipboard access was blocked. Select and copy the prompt below.'), 'error');
       return;
     }
 
@@ -234,17 +249,17 @@ export function GameAgentLaunchModal({
     if (mode === 'copy_and_open' && launchAction) {
       triggerProtocolUri(launchAction.uri);
       if (launchAction.degradedToEmptySession) {
-        onNotify?.(
+        notifyInline(
           t('Prompt copied to clipboard. Because it exceeds {limit} characters, an empty session was opened — press Cmd/Ctrl+V to paste.', { limit: MAX_PROTOCOL_PROMPT_CHARS }),
           'info',
         );
       } else {
-        onNotify?.(t('Prompt copied and client launch triggered. If the app did not open, paste directly in your Agent.'), 'info');
+        notifyInline(t('Prompt copied and client launch triggered. If the app did not open, paste directly in your Agent.'), 'info');
       }
       reportCopyOrLaunch('copy_and_open', 'success');
       return;
     }
-    onNotify?.(t('Prompt copied to clipboard. Paste it into your local Agent.'), 'info');
+    notifyInline(t('Prompt copied to clipboard. Paste it into your local Agent.'), 'info');
     reportCopyOrLaunch('copy', 'success');
   };
 
@@ -257,16 +272,16 @@ export function GameAgentLaunchModal({
       entrySource: target.kind === 'connect' ? target.entrySource : 'modal',
       outcome: 'success',
     });
-    onNotify?.(t('Cursor MCP install prompt triggered. Confirm the installation in Cursor.'), 'info');
+    notifyInline(t('Cursor MCP install prompt triggered. Confirm the installation in Cursor.'), 'info');
   };
 
   const handleCopyConfig = async (snippet: string, label: string) => {
     const ok = await copyTextToClipboard(snippet);
     if (ok) {
-      onNotify?.(t('{label} copied to clipboard.', { label }), 'info');
+      notifyInline(t('{label} copied to clipboard.', { label }), 'info');
     } else {
       setClipboardFallback(snippet);
-      onNotify?.(t('Clipboard access was blocked. Select and copy the text below.'), 'error');
+      notifyInline(t('Clipboard access was blocked. Select and copy the text below.'), 'error');
     }
   };
 
@@ -333,7 +348,7 @@ export function GameAgentLaunchModal({
               </div>
             )}
 
-            <div className="om-game-launch-clients" role="tablist" aria-label={t('Choose your local Agent')}>
+            <div ref={clientsListRef} className="om-game-launch-clients" role="tablist" aria-label={t('Choose your local Agent')}>
               {gameMcpClients.map(client => (
                 <Button
                   key={client.id}
@@ -360,7 +375,7 @@ export function GameAgentLaunchModal({
                   <span>{t('Claude Desktop cannot write local game files by default')}</span>
                 </div>
                 <span>
-                  {t('Stage 1 builds and previews playable games in your local workspace directory. We recommend switching to Codex, Claude Code, or Cursor for full local disk write support.')}
+                  {t('OpenGame builds and previews playable games in your local workspace directory. We recommend switching to Codex, Claude Code, or Cursor for full local disk write support.')}
                 </span>
                 <div className="om-game-launch-warning-actions">
                   <Button type="button" variant="plain" className="om-game-launch-cta-secondary" onClick={() => setClientId('codex')}>
@@ -478,6 +493,18 @@ export function GameAgentLaunchModal({
                 </Button>
               )}
             </div>
+
+            {inlineNotice && !clipboardFallback && (
+              <div
+                className="om-game-launch-status"
+                role="status"
+                data-tone={inlineNotice.tone}
+                data-testid="game-modal-inline-status"
+              >
+                <RemixIcon name={inlineNotice.tone === 'error' ? 'error-warning-line' : 'check-line'} size={16} aria-hidden="true" />
+                <span>{inlineNotice.text}</span>
+              </div>
+            )}
 
             {clipboardFallback && (
               <div className="om-game-launch-fallback" data-testid="game-modal-clipboard-fallback">

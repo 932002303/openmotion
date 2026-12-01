@@ -468,6 +468,7 @@
 [data-motion-studio] .om-button.om-filter-pill[aria-pressed="true"] { background: var(--motion-accent-soft); color: var(--motion-accent); }
 [data-motion-studio] .om-app-header .om-creative-strip > [data-nav-slot] > .om-nav-item[aria-current="page"],
 [data-motion-studio] .om-app-header .om-creative-strip > [data-nav-slot] > .om-creative-split[data-active="true"],
+[data-motion-studio] .om-app-header .om-creative-strip .om-nav-item[data-active="true"],
 [data-motion-studio] .om-explore-shelf .om-button.om-filter-pill[aria-pressed="true"] {
   background: light-dark(var(--motion-hover), var(--motion-chrome-active));
   color: var(--motion-accent);

@@ -1,4 +1,5 @@
 /* Application geometry; all presentation primitives come from the design system. */
+#od-onetap-anchor, #od-onetap-anchor iframe { color-scheme: normal; background: transparent; }
 .om-application { --om-project-navigation-width: 200px; display: flex; flex-direction: column; height: 100%; width: 100%; min-height: 0; overflow: hidden; }
 .om-app-header { position: relative; z-index: 30; flex: 0 0 var(--om-desktop-titlebar-height, 46px); height: var(--om-desktop-titlebar-height, 46px); container-type: inline-size; display: flex; align-items: center; gap: var(--motion-space-16); padding: 0 var(--motion-space-8); min-width: 0; }
 .om-application > :not(.om-app-header):not(.motion-workspace) { flex: 0 0 auto; }
