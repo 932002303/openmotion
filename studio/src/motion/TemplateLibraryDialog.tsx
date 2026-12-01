@@ -45,7 +45,7 @@ import * as tracking from './templateLibraryTracking';
 import type { DetailView, FilterAction, FilterGroup, Placement, Sort } from './templateLibraryTracking';
 import { hasDismissedLocalAgentHandoff, TemplateAiMediaPrepStrip, TemplateCopiedHandoffCard, TemplateHandoffSteps, TemplateOpenRecovery, type TemplateOpenProgress } from './TemplateHandoffInfo';
 import { useOptionalWorkspaceChrome } from './WorkspaceChromeContext';
-import { copyTextToClipboard } from '../utils/clipboard';
+import { copyTextToClipboard, copyTextWithMethod } from '../utils/clipboard';
 import { TemplateDetailReview, TemplateProductionNotes, TemplateGuideReview, TemplateReviewSpecs } from './TemplateDetailReview';
 import { templateHandoffEnabled, templateHandoffPrompt, preparedTemplateProjects, pendingTemplateProjects, rememberTemplateRequest, forgetTemplateRequest, TemplatePreparationBlockedError, findPreparedTemplate, type PreparedTemplateProject } from './templateHandoff';
 import { useAccountSummary } from './AccountSettings';
@@ -622,7 +622,8 @@ export function TemplateLibraryDialog(props: Props) {
     const template = preview, view = detailView.current, attemptId = tracking.newTrackingId();
     if (template) tracking.reportUseClicked(template, submit ? 'recreate_submit' : 'recreate', view, attemptId);
     try {
-      if (!(await copyTextToClipboard(text))) throw new Error('Clipboard copy failed');
+      const method = await copyTextWithMethod(text);
+      if (!method) throw new Error('Clipboard copy failed');
       if (previewLatest.current?.id === template?.id && detailView.current?.id === view?.id) {
         setManualCopy('');
         if (!hasDismissedLocalAgentHandoff()) {
@@ -634,7 +635,7 @@ export function TemplateLibraryDialog(props: Props) {
           showToast(handoffPreview ? t(submit ? 'Contribution instruction copied. Paste into your Agent to prepare a reusable template and contribution PR.' : 'Copied. Paste into your Agent, add your materials and requirements, then send.') : 'Copied. Paste into your Agent.', 'info');
         }
       }
-      if (template) tracking.reportCopyResult(template, 'clipboard_written', attemptId, submit, view);
+      if (template) tracking.reportCopyResult(template, 'clipboard_written', attemptId, submit, view, method);
     } catch {
       if (previewLatest.current?.id === template?.id && detailView.current?.id === view?.id) { setManualCopy(text); setCopiedHandoff(false); setPromptExpanded(true); showToast(handoffPreview ? t('Copy failed. Select the instruction in this section to copy manually, or try again.') : 'Copy failed. Select and copy the instruction below.', 'error', 'feedback'); }
       if (template) tracking.reportCopyResult(template, 'manual_fallback_shown', attemptId, submit, view);
@@ -655,13 +656,13 @@ export function TemplateLibraryDialog(props: Props) {
     }
     let copyTimeout: ReturnType<typeof setTimeout> | undefined;
     try {
-      const copied = await Promise.race([
-        copyTextToClipboard(text),
+      const method = await Promise.race([
+        copyTextWithMethod(text),
         new Promise<never>((_, reject) => { copyTimeout = setTimeout(() => reject(new Error('Clipboard permission timed out')), 8000); }),
       ]);
-      if (!copied) throw new Error('Clipboard copy failed');
+      if (!method) throw new Error('Clipboard copy failed');
       showToast(t(submit ? 'Contribution instruction copied. Paste into your Agent to prepare a reusable template and contribution PR.' : 'Copied. Paste into your Agent, add your materials and requirements, then send.'), 'info');
-      tracking.reportCopyResult(template, 'clipboard_written', attemptId, submit, view); return null;
+      tracking.reportCopyResult(template, 'clipboard_written', attemptId, submit, view, method); return null;
     } catch {
       showToast(t('Copy failed. Select the instruction below to copy manually, or try again.'), 'error', 'feedback');
       tracking.reportCopyResult(template, 'manual_fallback_shown', attemptId, submit, view); return text;
@@ -758,6 +759,7 @@ export function TemplateLibraryDialog(props: Props) {
       selectedFilter={activeCampaignFilter} onFilterChange={selectCampaignFilter} searchField={searchField}
       emptyResults={<div data-search-recovery="">
         <TemplateSearchRecovery visible expanded query={campaignQuery} context={listContext()} reason="no_results"
+          onOpenSkill={props.onOpenSkill}
           onExpand={expandSearchRecovery} onActivity={searchRecoveryActivity} showToast={(message, kind) => showToast(message, kind, 'feedback')} />
       </div>}
       active={active} onPreview={openCard} onPriority={setPriority} onOpenSkill={props.onOpenSkill} onStartScenario={props.onStartScenario} />
@@ -794,6 +796,7 @@ export function TemplateLibraryDialog(props: Props) {
       </div>}
       {props.open && <div data-search-recovery="" hidden={!showRecovery}>
         <TemplateSearchRecovery visible={showRecovery} query={query} context={listContext()} reason={!catalog.length ? 'catalog_empty' : showEmptyRecovery ? 'no_results' : 'unsuitable'} expanded={showEmptyRecovery || recoveryExpanded}
+          onOpenSkill={props.onOpenSkill}
           searchAction={showEmptyRecovery && (!catalog.length ? <Button variant="ghost" className="om-button h-auto" onClick={retry}>{t('Reload')}</Button>
             : suggestedRemoval ? <Button variant="ghost" className="om-button h-auto" onClick={() => {
               if (suggestedRemoval.key === 'editable') toggleEditable(false);

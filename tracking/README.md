@@ -567,6 +567,19 @@ backend/data directory. Deterministic coverage lives in
   `manual_fallback_shown`, and editable-project preparation reports `open_edit`.
   The isolated local review entry disables collection without removing those
   instrumentation calls. Project/source continuation remains a separate gap.
+  When a settled template search returns zero templates and matching Skills are
+  recommended, `surface_view` with `area=template_zero_result_skills` and
+  `element=skill_fallback` is emitted once per `result_set_id` (deduplicated per
+  result set so rerenders do not double-count impressions) carrying `result_count`
+  and list context; clicking a recommended Skill reports `ui_click` with
+  `area=template_zero_result_skills`, `element=open_skill_fallback`, `skill_id`,
+  `skill_category`, `position` (1-based) and list context. Across
+  `template_instruction_copy_result`, `template_search_handoff_result`,
+  `skill_instruction_copy_result` and `brand_kit_instruction_copy_result`, an
+  optional `copy_method` distinguishes how a `clipboard_written` copy succeeded:
+  `clipboard_api` when `navigator.clipboard.writeText` wrote directly, or
+  `exec_command` when the dialog-aware `document.execCommand('copy')` fallback
+  wrote it; `copy_method` is omitted when manual fallback or failure occurred.
 
 The adapter preserves fixed actions, counts, booleans and safe catalog/control
 identifiers. It drops messages/stacks, file paths, selectors, composition/block

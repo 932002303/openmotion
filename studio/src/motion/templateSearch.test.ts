@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GalleryTemplate } from '../../../shared/catalog';
-import { matchesTemplateSearch, normalizedTemplateQuery, scoreTemplateSearch, templateSearchBrief, validReferenceLink } from './templateSearch';
+import { matchesTemplateSearch, matchingSkillsForQuery, normalizedTemplateQuery, scoreTemplateSearch, templateSearchBrief, validReferenceLink } from './templateSearch';
 import translations from '../i18n/template-search-ui.json';
 import { languages, translate } from '../i18n/messages';
 const t = (value: string) => value;
@@ -42,7 +42,7 @@ describe('template-only search matching', () => {
     const earningsData = entry({ title: '季度业绩 | 2026 Q1 数据海报', tags: ['数据', '业绩'] });
     const analyticsSync = entry({ title: 'Supabase Pipelines — near real-time analytics sync', uses: ['Product demo'] });
     const ecommerce = entry({ title: 'Black Friday Sale', tags: ['促销', '黑五'], uses: ['Event promotion'] });
-    const logoItem = entry({ title: 'Qwen3.8 材质标志', tags: ['图形动效'], subtitle: 'Material Logo Reveal' });
+    const logoItem = entry({ title: 'Qwen3.8 材质标志', tags: ['图形动效'], subtitle: 'Material Logo Reveal', searchAliases: ['Material Logo Reveal'] });
 
     expect(matchesTemplateSearch(talkingHead, '口播', t)).toBe(true);
     expect(matchesTemplateSearch(explainer, '我想找一个科普的视频模板', t)).toBe(true);
@@ -75,6 +75,26 @@ describe('template-only search matching', () => {
     for (const word of ['製品デモ', '제품 데모', 'produktdemo', 'démo produit', 'демо продукта']) {
       expect(matchesTemplateSearch(brandOnly, word, t)).toBe(false);
     }
+  });
+  it('recommends up to 3 relevant Skills on template zero-result fallback and returns none for nonsense queries', () => {
+    const zh = (value: string) => translate('zh-CN', value);
+    expect(matchingSkillsForQuery('', zh)).toEqual([]);
+    expect(matchingSkillsForQuery('zzzzzz_nonexistent_xyzzy_999', t, 3)).toEqual([]);
+
+    const confettiSkills = matchingSkillsForQuery('confetti', t, 3);
+    expect(confettiSkills.length).toBeGreaterThan(0);
+    expect(confettiSkills.length).toBeLessThanOrEqual(3);
+    expect(confettiSkills.map(s => s.id)).toContain('proton');
+
+    const ecommerceSkills = matchingSkillsForQuery('电商', zh, 3);
+    expect(ecommerceSkills.length).toBeGreaterThan(0);
+    expect(ecommerceSkills.length).toBeLessThanOrEqual(3);
+    expect(ecommerceSkills.some(s => s.category === 'Product ads')).toBe(true);
+
+    const explainerSkills = matchingSkillsForQuery('科普', zh, 3);
+    expect(explainerSkills.length).toBeGreaterThan(0);
+    expect(explainerSkills.length).toBeLessThanOrEqual(3);
+    expect(explainerSkills.some(s => s.category === 'Explainers')).toBe(true);
   });
 });
 describe('reference handoff', () => {
