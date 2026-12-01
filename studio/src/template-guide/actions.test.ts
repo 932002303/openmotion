@@ -1,10 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { guideDraftKey, handleGuideAction, validGuideRpc } from './actions';
+const trackMotion = vi.hoisted(() => vi.fn(async () => 'queued'));
+vi.mock('../motion/tracking', () => ({ trackMotion }));
+import { classifyGuideOpenError, guideDraftKey, handleGuideAction, validGuideRpc } from './actions';
+import { validProperties } from '../../../tracking/core.ts';
+import { studioEvents } from '../../../tracking/events.ts';
+import * as templateTracking from '../motion/templateLibraryTracking';
 const lovable = 'motion-be2a4af0-0183-4979-ab05-2a68413c0890';
 const stripe = 'motion-80dceb1d-5219-4e1f-9394-6baacf5d0166';
 const draft = { title: 'My product', accent: '#7050da' };
-beforeEach(() => localStorage.clear());
+beforeEach(() => { localStorage.clear(); trackMotion.mockClear(); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const api = () => vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
   const { name } = JSON.parse(init.body as string);
@@ -96,4 +101,94 @@ it('opens only the catalog-owned original source and constructs a pinned library
   await handleGuideAction(lovable, 'source', undefined, 'en');
   expect(open).toHaveBeenCalledExactlyOnceWith('https://x.com/Lovable/status/2056389414381879461', '_blank', 'noopener,noreferrer');
   expect(await handleGuideAction(lovable, 'library', undefined, 'en')).toEqual({ url: `${location.origin}/?templates=1&template=${lovable}` });
+});
+
+it('still returns the created project URL when openmotion_open_preview fails, and tags create failures for guide telemetry', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+    const { name } = JSON.parse(init.body as string);
+    if (name === 'openmotion_get_template') return new Response(JSON.stringify({ title: 'Lovable', hasHtmlProject: true }));
+    if (name === 'openmotion_create_project') {
+      return new Response(JSON.stringify({ projectId: '11111111-1111-4111-8111-111111111111', previewUrl: location.origin + '/?project=11111111-1111-4111-8111-111111111111' }));
+    }
+    return new Response(JSON.stringify({ error: 'Preview port busy' }), { status: 500 });
+  }));
+  const opened = await handleGuideAction(lovable, 'open', draft, 'en');
+  expect(opened).toEqual({
+    url: `${location.origin}/?project=11111111-1111-4111-8111-111111111111`,
+    projectId: '11111111-1111-4111-8111-111111111111',
+  });
+
+  // Exercise the real create failure path in handleGuideAction and verify the tagged code is registry-valid.
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+    const { name } = JSON.parse(init.body as string);
+    if (name === 'openmotion_get_template') return new Response(JSON.stringify({ title: 'Stripe', hasHtmlProject: true }));
+    return new Response(JSON.stringify({ error: 'Storage unavailable', applied: false }), { status: 500 });
+  }));
+  let createError: unknown;
+  try {
+    await handleGuideAction(stripe, 'open', draft, 'en');
+  } catch (error) {
+    createError = error;
+  }
+  const errorCode = classifyGuideOpenError(createError);
+  expect(errorCode).toBe('create_failed');
+  expect(classifyGuideOpenError(new Error('GUIDE_NOT_EDITABLE'))).toBe('not_editable');
+  expect(classifyGuideOpenError(new Error('INVALID_PREVIEW_URL'))).toBe('invalid_preview');
+  expect(validProperties(studioEvents, 'template_guide_interaction', {
+    page_name: 'studio',
+    template_id: stripe,
+    view_id: crypto.randomUUID(),
+    action: 'open_editor',
+    outcome: 'failure',
+    error_code: errorCode,
+  })).toBe(true);
+});
+
+it('emits registry-valid template_project_result payloads from reportProjectResult with list and series context', async () => {
+  const detailView: templateTracking.DetailView = {
+    id: crypto.randomUUID(),
+    placement: 'catalog',
+    context: {
+      libraryViewId: crypto.randomUUID(),
+      discoveryId: crypto.randomUUID(),
+      resultSetId: crypto.randomUUID(),
+      searchId: crypto.randomUUID(),
+      sort: 'recommended',
+      filterCount: 1,
+    },
+    series: {
+      series_id: 'series-0123456789abcdef',
+      series_list_id: crypto.randomUUID(),
+      series_view_id: crypto.randomUUID(),
+      series_placement: 'top100',
+      series_surface: 'template_detail',
+      series_position: 2,
+      series_rank: 3,
+      series_work_count: 5,
+      ranking_policy: 'catalog-v1',
+      sort: 'recommended',
+      applied_filter_count: 1,
+    },
+  };
+  templateTracking.reportProjectResult(
+    { id: lovable, hasHtmlProject: true } as Parameters<typeof templateTracking.reportProjectResult>[0],
+    crypto.randomUUID(),
+    crypto.randomUUID(),
+    'create',
+    'success',
+    detailView,
+    '11111111-1111-4111-8111-111111111111',
+  );
+  await vi.waitFor(() => expect(trackMotion).toHaveBeenCalledOnce());
+  const [eventName, payload] = trackMotion.mock.calls[0] as unknown as [string, Record<string, unknown>];
+  expect(eventName).toBe('template_project_result');
+  expect(payload).toMatchObject({
+    template_id: lovable,
+    detail_view_id: detailView.id,
+    library_view_id: detailView.context!.libraryViewId,
+    series_id: 'series-0123456789abcdef',
+    sort: 'recommended',
+    applied_filter_count: 1,
+  });
+  expect(validProperties(studioEvents, 'template_project_result', payload)).toBe(true);
 });

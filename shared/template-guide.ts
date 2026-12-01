@@ -2,7 +2,9 @@
 export type TemplateGuideDraft = { title: string; accent: string };
 export const templateGuideContinuationInstruction = 'Continue the authored guide example using the exact templateId and guideDraft from my copied requirements. First call openmotion_get_template and confirm this entry declares the title/accent example. Use openmotion_create_project with projectType=template, that templateId, guideDraft and a stable requestId; preserve the complete creation payload when retrying. If creation confirms applied=false, retry with a new requestId; keep the original request for unknown outcomes. Open the returned project with openmotion_open_preview and verify my trial values. This creates the authored canvas example, not a reconstruction of the reference film. Canvas text has no direct inspector control; continue source edits through the Agent. Copying does not send a task or create a project.';
 export const templateGuideActions = ['shown', 'edit', 'chapter', 'reference', 'reset', 'copy', 'open_editor', 'download', 'document', 'source'] as const;
-export type TemplateGuideEvent = { action: typeof templateGuideActions[number]; view_id: string; field?: 'title' | 'accent'; outcome?: 'success' | 'failure' | 'manual_fallback'; project_id?: string; expanded?: boolean; delivery_status?: 'browser_save_requested' | 'fetch_failed' };
+export const templateGuideOpenErrorCodes = ['not_editable', 'create_failed', 'invalid_preview', 'other'] as const;
+export type GuideOpenErrorCode = typeof templateGuideOpenErrorCodes[number];
+export type TemplateGuideEvent = { action: typeof templateGuideActions[number]; view_id: string; field?: 'title' | 'accent'; outcome?: 'success' | 'failure' | 'manual_fallback'; project_id?: string; expanded?: boolean; delivery_status?: 'browser_save_requested' | 'fetch_failed'; error_code?: GuideOpenErrorCode };
 export function isTemplateGuideEvent(input: unknown): input is TemplateGuideEvent {
   const value = input as TemplateGuideEvent;
   return Boolean(value && templateGuideActions.includes(value.action) && /^[a-f0-9-]{36}$/i.test(value.view_id)
@@ -11,7 +13,8 @@ export function isTemplateGuideEvent(input: unknown): input is TemplateGuideEven
     && (value.project_id === undefined || value.action === 'open_editor' && value.outcome === 'success' && /^[a-f0-9-]{36}$/i.test(value.project_id))
     && (value.expanded === undefined || value.action === 'document' && typeof value.expanded === 'boolean')
     && (value.delivery_status === undefined || value.action === 'download' && ['browser_save_requested', 'fetch_failed'].includes(value.delivery_status))
-    && Object.keys(value).every(key => ['action', 'view_id', 'field', 'outcome', 'project_id', 'expanded', 'delivery_status'].includes(key)));
+    && (value.error_code === undefined || value.action === 'open_editor' && value.outcome === 'failure' && templateGuideOpenErrorCodes.includes(value.error_code))
+    && Object.keys(value).every(key => ['action', 'view_id', 'field', 'outcome', 'project_id', 'expanded', 'delivery_status', 'error_code'].includes(key)));
 }
 export const templateGuideDraftSchema = { type: 'object', additionalProperties: false,
   properties: { title: { type: 'string', minLength: 1, maxLength: 60 }, accent: { type: 'string', pattern: '^#[a-fA-F0-9]{6}$' } },

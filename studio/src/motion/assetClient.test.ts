@@ -23,8 +23,11 @@ it('rejects SVG by extension or MIME type before sending a request', async () =>
 it.each([
   [413, '', 'size'],
   [400, JSON.stringify({ error: 'This file is not readable image, video or audio media' }), 'unreadable'],
+  [400, JSON.stringify({ error: 'This file is not readable image, video, audio or GLB 3D media' }), 'unreadable'],
+  [400, JSON.stringify({ error: 'File is not readable image, video, or audio media' }), 'unreadable'],
   [400, JSON.stringify({ error: 'The media file could not be decoded' }), 'unreadable'],
   [400, JSON.stringify({ error: 'Unsupported media type' }), 'unsupported'],
+  [400, JSON.stringify({ error: 'Unsupported media type (no video or audio streams)' }), 'unsupported'],
   [409, JSON.stringify({ error: 'Internal runtime detail', applied: false }), undefined],
 ])('recognizes explicit refusals without exposing diagnostics (%s / %s)', async (status, body, reason) => {
   const fetcher = vi.fn(async () => new Response(body, { status })); vi.stubGlobal('fetch', fetcher);

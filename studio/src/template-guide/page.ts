@@ -1,6 +1,6 @@
 import { parseTemplateGuideDraft, type TemplateGuideDraft, type TemplateGuidePage, type TemplateGuideEvent } from '../../../shared/template-guide';
 import labels from '../../../shared/template-guide-ui.json';
-import { handleGuideAction, type GuideAction } from './actions';
+import { classifyGuideOpenError, handleGuideAction, type GuideAction } from './actions';
 import { readStudioUiPreferences } from '../utils/studioUiPreferences';
 
 type Label = keyof typeof labels.en;
@@ -191,7 +191,7 @@ async function mount() {
     report('open_editor');
     try { open.disabled = true; copy.disabled = true; open.textContent = t('opening'); const result = await host('open', values());
       if (parent === window) { await report('open_editor', { outcome: 'success', project_id: result.projectId }); location.assign(result.url); }
-    } catch { notice(t('failed')); if (parent === window) report('open_editor', { outcome: 'failure' }); } finally { open.disabled = false; copy.disabled = false; open.textContent = t('edit'); }
+    } catch (error) { notice(t('failed')); if (parent === window) report('open_editor', { outcome: 'failure', error_code: classifyGuideOpenError(error) }); } finally { open.disabled = false; copy.disabled = false; open.textContent = t('edit'); }
   };
   controls?.querySelectorAll('button').forEach(node => node.classList.add('ui-button', 'ui-button--ghost'));
   controls?.querySelector('select')?.classList.add('ui-input');
