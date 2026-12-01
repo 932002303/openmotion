@@ -581,7 +581,8 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "已颁发登录凭据，等待首次工具调用。请在 {agent} 中执行一次只读指令以验证连接，然后点击“检查登录状态”。",
     "Restart to install update": "重启以安装更新",
     "Download update": "下载更新",
-    "No newer update was found yet.": "暂未发现更新版本。"
+    "No newer update was found yet.": "暂未发现更新版本。",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "所有客户端均通过 OAuth 2.1 或工作空间个人访问令牌连接到同一个 Streamable HTTP /mcp 端点。"
   },
   "ja": {
     "Run the command in your local terminal, then reload the Agent connection.": "ローカル端末でコマンドを実行し、Agent の接続を再読み込みしてください。",
@@ -982,7 +983,8 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "サインイントークンを発行済みで、最初のツール呼び出しを待機しています。{agent} で読み取り専用の簡単なプロンプトを実行して接続を確認し、「サインインを確認」をクリックしてください。",
     "Restart to install update": "再起動して更新をインストール",
     "Download update": "更新をダウンロード",
-    "No newer update was found yet.": "新しいアップデートはまだ見つかりませんでした。"
+    "No newer update was found yet.": "新しいアップデートはまだ見つかりませんでした。",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "すべてのクライアントは OAuth 2.1 またはワークスペースの PAT を使って同一の Streamable HTTP /mcp エンドポイントに接続します。"
   },
   "ko": {
     "Run the command in your local terminal, then reload the Agent connection.": "로컬 터미널에서 명령을 실행한 뒤 Agent 연결을 다시 불러오세요.",
@@ -1383,7 +1385,8 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "로그인 토큰이 발급되었으며 첫 도구 호출을 기다리고 있습니다. {agent}에서 간단한 읽기 전용 프롬프트를 실행해 연결을 확인한 뒤 로그인 확인을 클릭하세요.",
     "Restart to install update": "업데이트를 설치하려면 다시 시작",
     "Download update": "업데이트 다운로드",
-    "No newer update was found yet.": "아직 새 업데이트가 없습니다."
+    "No newer update was found yet.": "아직 새 업데이트가 없습니다.",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "모든 클라이언트는 OAuth 2.1 또는 워크스페이스 PAT를 사용하여 동일한 Streamable HTTP /mcp 엔드포인트에 연결합니다."
   },
   "de": {
     "Run the command in your local terminal, then reload the Agent connection.": "Führe den Befehl im lokalen Terminal aus und lade die Agent-Verbindung neu.",
@@ -1784,7 +1787,8 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "Anmeldetoken ausgestellt, erster Tool-Aufruf steht aus. Führe in {agent} einen kurzen schreibgeschützten Prompt aus und klicke dann auf Anmeldung prüfen.",
     "Restart to install update": "Zum Installieren des Updates neu starten",
     "Download update": "Update herunterladen",
-    "No newer update was found yet.": "Es wurde noch kein neueres Update gefunden."
+    "No newer update was found yet.": "Es wurde noch kein neueres Update gefunden.",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "Jeder Client verbindet sich per OAuth 2.1 oder Workspace-PAT mit demselben Streamable-HTTP-/mcp-Endpunkt."
   },
   "fr": {
     "Run the command in your local terminal, then reload the Agent connection.": "Exécutez la commande dans le terminal local, puis rechargez la connexion de l’agent.",
@@ -2185,7 +2189,8 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "Jeton de connexion émis, en attente du premier appel d’outil. Exécutez une courte requête en lecture seule dans {agent} pour vérifier la connexion, puis cliquez sur Vérifier la connexion.",
     "Restart to install update": "Redémarrer pour installer la mise à jour",
     "Download update": "Télécharger la mise à jour",
-    "No newer update was found yet.": "Aucune mise à jour plus récente n’a encore été trouvée."
+    "No newer update was found yet.": "Aucune mise à jour plus récente n’a encore été trouvée.",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "Chaque client se connecte au même point de terminaison Streamable HTTP /mcp via OAuth 2.1 ou PAT."
   },
   "ru": {
     "Run the command in your local terminal, then reload the Agent connection.": "Выполните команду в локальном терминале и перезагрузите подключение агента.",
@@ -2586,7 +2591,8 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "Токен входа выдан, ожидается первый вызов инструмента. Выполните короткий запрос только для чтения в {agent} для проверки подключения, затем нажмите «Проверить вход».",
     "Restart to install update": "Перезапустить для установки обновления",
     "Download update": "Скачать обновление",
-    "No newer update was found yet.": "Более новых обновлений пока не найдено."
+    "No newer update was found yet.": "Более новых обновлений пока не найдено.",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "Каждый клиент подключается к одному адресу Streamable HTTP /mcp через OAuth 2.1 или PAT."
   },
   "es": {
     "Run the command in your local terminal, then reload the Agent connection.": "Ejecuta el comando en el terminal local y recarga la conexión del agente.",
@@ -2987,7 +2993,8 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "Token de inicio de sesión emitido, esperando la primera llamada a una herramienta. Ejecuta una consulta rápida de solo lectura en {agent} para verificar la conexión y luego haz clic en Comprobar inicio de sesión.",
     "Restart to install update": "Reiniciar para instalar la actualización",
     "Download update": "Descargar actualización",
-    "No newer update was found yet.": "Aún no se encontró una actualización más reciente."
+    "No newer update was found yet.": "Aún no se encontró una actualización más reciente.",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "Todos los clientes se conectan al mismo endpoint Streamable HTTP /mcp usando OAuth 2.1 o un PAT."
   },
   "pt-BR": {
     "Run the command in your local terminal, then reload the Agent connection.": "Execute o comando no terminal local e recarregue a conexão do agente.",
@@ -3388,7 +3395,8 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "Token de login emitido, aguardando a primeira chamada de ferramenta. Execute um prompt rápido somente leitura em {agent} para verificar a conexão e clique em Verificar login.",
     "Restart to install update": "Reiniciar para instalar a atualização",
     "Download update": "Baixar atualização",
-    "No newer update was found yet.": "Nenhuma atualização mais recente foi encontrada ainda."
+    "No newer update was found yet.": "Nenhuma atualização mais recente foi encontrada ainda.",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "Todos os clientes conectam-se ao mesmo endpoint Streamable HTTP /mcp via OAuth 2.1 ou PAT."
   },
   "it": {
     "Run the command in your local terminal, then reload the Agent connection.": "Esegui il comando nel terminale locale, poi ricarica la connessione dell’agente.",
@@ -3789,7 +3797,8 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "Token di accesso emesso, in attesa della prima chiamata strumento. Esegui un rapido prompt di sola lettura in {agent} per verificare la connessione, quindi fai clic su Verifica accesso.",
     "Restart to install update": "Riavvia per installare l’aggiornamento",
     "Download update": "Scarica aggiornamento",
-    "No newer update was found yet.": "Non è stato ancora trovato alcun aggiornamento più recente."
+    "No newer update was found yet.": "Non è stato ancora trovato alcun aggiornamento più recente.",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "Ogni client si collega allo stesso endpoint Streamable HTTP /mcp tramite OAuth 2.1 o PAT."
   },
   "tr": {
     "Run the command in your local terminal, then reload the Agent connection.": "Komutu yerel terminalde çalıştır, sonra Agent bağlantısını yeniden yükle.",
@@ -4190,6 +4199,7 @@
     "Sign-in token issued, awaiting first tool call. Run a quick read-only prompt in {agent} to verify the connection, then click Check sign-in.": "Oturum belirteci verildi, ilk araç çağrısı bekleniyor. Bağlantıyı doğrulamak için {agent} içinde salt okunur kısa bir istem çalıştırın ve ardından Oturumu kontrol et düğmesine tıklayın.",
     "Restart to install update": "Güncellemeyi yüklemek için yeniden başlat",
     "Download update": "Güncellemeyi indir",
-    "No newer update was found yet.": "Henüz daha yeni bir güncelleme bulunamadı."
+    "No newer update was found yet.": "Henüz daha yeni bir güncelleme bulunamadı.",
+    "Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.": "Her istemci OAuth 2.1 veya çalışma alanı PAT’ı kullanarak aynı Streamable HTTP /mcp uç noktasına bağlanır."
   }
 }

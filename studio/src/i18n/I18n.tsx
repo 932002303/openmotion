@@ -19,6 +19,24 @@ function languageTools(locale: Locale) {
 const I18nContext = createContext({ ...languageTools('en'), setLocale: (_locale: Locale) => {} });
 export const useI18n = () => useContext(I18nContext);
 
+const routeTitleStack: Array<{ title: string }> = [];
+const routeTitleListeners = new Set<() => void>();
+
+/** Override document.title for a mounted route view and restore locale metadata on unmount. */
+export function useRouteDocumentTitle(title: string | null | undefined): void {
+  useEffect(() => {
+    if (!title) return;
+    const entry = { title };
+    routeTitleStack.push(entry);
+    for (const listener of routeTitleListeners) listener();
+    return () => {
+      const index = routeTitleStack.lastIndexOf(entry);
+      if (index !== -1) routeTitleStack.splice(index, 1);
+      for (const listener of routeTitleListeners) listener();
+    };
+  }, [title]);
+}
+
 export function I18nProvider({ children, initialLocale }: { children: ReactNode; initialLocale?: Locale }) {
   const [locale, updateLocale] = useState<Locale>(() => initialLocale ?? readLocale());
   const [loadedVersion, setLoadedVersion] = useState(0);
@@ -62,7 +80,11 @@ export function I18nProvider({ children, initialLocale }: { children: ReactNode;
     document.documentElement.lang = locale;
     syncDesktopLocale(locale);
     const metadata = pageMetadata(locale);
-    document.title = metadata.title;
+    const syncDocumentTitle = () => {
+      document.title = routeTitleStack[routeTitleStack.length - 1]?.title ?? metadata.title;
+    };
+    syncDocumentTitle();
+    routeTitleListeners.add(syncDocumentTitle);
     for (const attribute of ['name', 'property'] as const) {
       for (const [key, value] of Object.entries(metadata[attribute])) {
         let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
@@ -81,7 +103,10 @@ export function I18nProvider({ children, initialLocale }: { children: ReactNode;
       }
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    return () => {
+      routeTitleListeners.delete(syncDocumentTitle);
+      window.removeEventListener('storage', onStorage);
+    };
   }, [locale, applyLocale]);
 
   const value = useMemo(() => ({ ...languageTools(locale), setLocale }), [locale, setLocale, loadedVersion]);

@@ -7,7 +7,7 @@ import { preservePresentation } from '../../../../shared/workspace-url';
 import { StudioToastViewport } from '../../components/StudioToastViewport';
 import { Tooltip } from '../../components/ui/Tooltip';
 import { useToast } from '../../hooks/useToast';
-import { useI18n } from '../../i18n/I18n';
+import { useI18n, useRouteDocumentTitle } from '../../i18n/I18n';
 import { RemixIcon } from '../../icons/RemixIcons';
 import { useCloudFeatureEnabled } from '../../utils/cloudFeatures';
 import { copyTextToClipboard } from '../../utils/clipboard';
@@ -267,6 +267,8 @@ export function GameStudio({
   }, [games]);
 
   const opened = openId ? all.find(game => game.id === openId) ?? null : null;
+  const openedTitle = opened ? (opened.i18n?.[locale]?.title ?? opened.title) : null;
+  useRouteDocumentTitle(openedTitle ? `${openedTitle} · ${t('Game Studio')} — OpenDesign` : `${t('Game Studio')} — OpenDesign`);
   const fanned = all.filter(game => game.source !== 'mine' && game.status === 'published' && coverUrl(game)).slice(0, 5);
   const topEarningCount = useMemo(
     () => all.filter(game => game.source !== 'mine' && game.status === 'published' && isTopEarningGame(game)).length,
@@ -402,7 +404,7 @@ export function GameStudio({
           </div>
           <span className="om-game-selects">
             <span className="om-field om-game-search"><RemixIcon name="search-line" size={15} /><input value={query} placeholder={t('Search')} aria-label={t('Search games')} onChange={event => setQuery(event.target.value)} /></span>
-            <label className="om-field"><RemixIcon name="sort-desc" size={15} /><select value={sort} aria-label={t('Sort')} onChange={event => setSort(event.target.value as Sort)}>
+            <label className="om-field om-game-sort"><RemixIcon name="sort-desc" size={15} /><select value={sort} aria-label={t('Sort')} onChange={event => setSort(event.target.value as Sort)}>
               <option value="relevance">{t('Relevance')}</option><option value="plays">{t('Most played')}</option><option value="newest">{t('Newest')}</option></select></label>
           </span>
         </div>
@@ -440,6 +442,7 @@ export function GameStudio({
         playOrigin={playOrigin}
         cloudHostedGames={cloudHostedGames}
         offline={offline || deferred}
+        suspendPreview={Boolean(launchModal)}
         onClose={() => setOpenId(null)}
         onRemix={() => void remix(opened)}
         onChange={update}
@@ -457,6 +460,7 @@ export function GameStudio({
           setLaunchModal(null);
           onOpenAccountTokens();
         } : undefined}
+        onNotify={notify}
       />
     )}
 
@@ -528,6 +532,7 @@ function GameProject({
   playOrigin,
   cloudHostedGames,
   offline,
+  suspendPreview,
   onClose,
   onRemix,
   onChange,
@@ -537,6 +542,7 @@ function GameProject({
   playOrigin: string | null;
   cloudHostedGames: boolean;
   offline: boolean;
+  suspendPreview?: boolean;
   onClose: () => void;
   onRemix: () => void;
   onChange: (game: GameCardWithMeta) => void;
@@ -739,7 +745,24 @@ function GameProject({
                 )}
               </div>
             </div>
-          : url ? <iframe key={reload} ref={frame} src={url} title={game.title} sandbox={iframeSandbox} allow="fullscreen; gamepad; autoplay; clipboard-write" />
+          : url ? <>
+              {suspendPreview && (
+                <div className="om-game-external" data-testid="game-stage-suspended" aria-hidden="true">
+                  {coverUrl(game) && <img src={coverUrl(game)!} alt="" />}
+                </div>
+              )}
+              <iframe
+                key={reload}
+                ref={frame}
+                src={url}
+                title={game.title}
+                sandbox={iframeSandbox}
+                allow="fullscreen; gamepad; autoplay; clipboard-write"
+                hidden={suspendPreview}
+                aria-hidden={suspendPreview || undefined}
+                data-suspended={suspendPreview ? 'true' : undefined}
+              />
+            </>
           : <span className="om-muted">{t('Loading game…')}</span>}
       </div>
     </section>

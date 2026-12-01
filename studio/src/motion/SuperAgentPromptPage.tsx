@@ -1,6 +1,8 @@
 import { Button } from 'open-design-ui/button';
 import { useState } from 'react';
-import { useI18n } from '../i18n/I18n';
+import { StudioToastViewport } from '../components/StudioToastViewport';
+import { useToast } from '../hooks/useToast';
+import { useI18n, useRouteDocumentTitle } from '../i18n/I18n';
 import { RemixIcon } from '../icons/RemixIcons';
 import { GameAgentLaunchModal } from './game/GameAgentLaunchModal';
 import { reportOpenGameMcpGuideClick } from './game/gameTracking';
@@ -21,7 +23,9 @@ export function SuperAgentPromptPage({
   onOpenAccountTokens: () => void;
 }) {
   const { t } = useI18n();
+  const toast = useToast();
   const [modalOpen, setModalOpen] = useState(false);
+  useRouteDocumentTitle(`${t('Super Agent')} — OpenDesign`);
 
   const openMcpModal = () => {
     reportOpenGameMcpGuideClick('super_agent_prompt');
@@ -106,8 +110,11 @@ export function SuperAgentPromptPage({
             setModalOpen(false);
             onOpenAccountTokens();
           }}
+          onNotify={(message, tone) => toast.showToast(message, tone, 'feedback')}
         />
       )}
+
+      <StudioToastViewport {...toast} />
     </main>
   );
 }

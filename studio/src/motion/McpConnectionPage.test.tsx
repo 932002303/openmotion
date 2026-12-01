@@ -6,6 +6,7 @@ import englishReadme from '../../../README.md?raw';
 import chineseReadme from '../../../README.zh-CN.md?raw';
 import { I18nProvider, languages, translate, type Locale } from '../i18n/I18n';
 import { McpConnectionPage } from './McpConnectionPage';
+import { setCloudFeatureOverridesForTest } from '../utils/cloudFeatures';
 import { setCachedCloudDisklessMode } from '../utils/cloudRuntime';
 import { formatMcpAgentPrompt, localizedMcpExample, mcpHeroBeats, mcpShowcaseModules } from './mcpShowcaseData';
 import { mcpGalleryCards } from './mcpGallery';
@@ -243,11 +244,8 @@ it('preserves cloud connection, manual download and project-file guidance on the
     expect(document.querySelectorAll('[data-mcp-gallery-card]')).toHaveLength(10);
     expect(document.querySelector('[data-mcp-scenario="review-comments"]')).toBeNull();
     expect(document.querySelector('[data-mcp-scenario="scenario-workflows"]')).toBeNull();
-    await act(async () => tab('ChatGPT').click());
+    expect(tab('ChatGPT')).toBeUndefined();
     await act(async () => button('Manual setup').click());
-    const download = document.querySelector<HTMLAnchorElement>('a[download="openmotion-chatgpt.json"]');
-    expect(download?.getAttribute('href')).toContain('https%3A%2F%2Fmotion.example.com%2Fmcp');
-    expect(button('Manage API tokens (PAT)')).toBeDefined();
     expect(document.querySelector('a[href$="/install.md"]')).toBeNull();
     await act(async () => (document.querySelector('#dev-drawer > button') as HTMLButtonElement).click());
     const card = document.querySelector('[data-mcp-scenario="project-file"]')!;
@@ -257,6 +255,24 @@ it('preserves cloud connection, manual download and project-file guidance on the
     await act(async () => button('Model gateway').click());
     expect(openProviders).toHaveBeenCalledOnce();
   } finally {
+    setCachedCloudDisklessMode(null);
+  }
+});
+
+it('retains ChatGPT Cloud setup download when cloudHostedGames feature flag is enabled', async () => {
+  const cloud = buildCloudIntegrationInfo({ publicOrigin: 'https://motion.example.com', version: '1', workspaceId: 'w', authMode: 'oidc', tools: info.tools });
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(cloud)));
+  setCachedCloudDisklessMode(true);
+  setCloudFeatureOverridesForTest({ cloudHostedGames: true });
+  try {
+    await mount('en', 'project');
+    await act(async () => tab('ChatGPT').click());
+    await act(async () => button('Manual setup').click());
+    const download = document.querySelector<HTMLAnchorElement>('a[download="openmotion-chatgpt.json"]');
+    expect(download?.getAttribute('href')).toContain('https%3A%2F%2Fmotion.example.com%2Fmcp');
+    expect(button('Manage API tokens (PAT)')).toBeDefined();
+  } finally {
+    setCloudFeatureOverridesForTest(null);
     setCachedCloudDisklessMode(null);
   }
 });
@@ -753,4 +769,91 @@ it.each(['en', 'zh-CN'] as const)('shows local-to-cloud migration guidance on /m
   expect(document.querySelector('[data-mcp-local-migration-hint]')).toBeNull();
   await act(async () => button(locale === 'en' ? 'Manual setup' : '手动配置').click());
   expect(document.querySelector('[data-mcp-manual-migration-note]')).toBeNull();
+});
+
+it('keeps Stage 1 client tabs stable with P0/P1 visible from first paint and hides ChatGPT (OPEND-6070 / OPEND-6074)', async () => {
+  const { phase1Tools } = await import('../../../shared/phase1-tools');
+  const cloud = buildCloudIntegrationInfo({
+    publicOrigin: 'https://openmotion.example.com',
+    version: '1.2.3',
+    workspaceId: 'ws-stage1',
+    authMode: 'oidc',
+    oauth2Enabled: true,
+    patEnabled: true,
+    tools: phase1Tools,
+  });
+  let resolveFetch!: (response: Response) => void;
+  vi.stubGlobal('fetch', vi.fn((url: string) => {
+    if (url.includes('template-catalog')) return Promise.resolve(Response.json({ items: [] }));
+    if (url.includes('integration')) return new Promise<Response>(resolve => { resolveFetch = resolve; });
+    return Promise.resolve(new Response('', { status: 401 }));
+  }));
+  setCachedCloudDisklessMode(true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  try {
+    await act(async () => root!.render(<I18nProvider initialLocale="zh-CN"><McpConnectionPage openLibrary={vi.fn()} openProviders={vi.fn()} /></I18nProvider>));
+
+    const dockTabNames = () => [...document.querySelectorAll('.om-mcp-client-dock [role=tab]')].map(node => node.textContent);
+    const expectedTabs = ['Codex', 'Claude Code', 'Cursor', 'DeepSeek Harness', 'WorkBuddy', '豆包工作', 'Claude Desktop', '其他 MCP 客户端'];
+    // Initial state BEFORE /connect/integration resolves already shows WorkBuddy & Doubao Work and hides ChatGPT.
+    expect(dockTabNames()).toEqual(expectedTabs);
+    expect(tab('ChatGPT')).toBeUndefined();
+
+    // Selecting Cursor and resolving /connect/integration never introduces a tab jump or ChatGPT.
+    await act(async () => tab('Cursor').click());
+    await act(async () => {
+      resolveFetch(Response.json(cloud));
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 0));
+    });
+    expect(dockTabNames()).toEqual(expectedTabs);
+    expect(tab('ChatGPT')).toBeUndefined();
+    expect(document.title).toContain('OpenDesign');
+
+    // Stage 1 FAQ hides ChatGPT Cloud question.
+    const faqText = [...document.querySelectorAll('#mcp-faq summary')].map(node => node.textContent).join(' ');
+    expect(faqText).not.toContain('ChatGPT');
+
+    // Developer drawer omits ChatGPT compatibility column and ChatGPT FAQ entry in Stage 1.
+    await act(async () => (document.querySelector('#dev-drawer > button') as HTMLButtonElement).click());
+    await act(async () => tab('客户端能力对照').click());
+    expect(document.querySelector('#mcp-clients table')?.textContent).not.toContain('ChatGPT Cloud');
+    await act(async () => document.querySelectorAll<HTMLButtonElement>('.om-mcp-dev-tab')[3]!.click());
+    const drawerFaqSummaries = [...document.querySelectorAll('.om-mcp-dev-faq-list summary')];
+    expect(drawerFaqSummaries.length).toBeGreaterThan(0);
+    expect(drawerFaqSummaries.map(node => node.textContent).join(' ')).not.toContain('ChatGPT');
+  } finally {
+    setCachedCloudDisklessMode(null);
+  }
+});
+
+it('keeps local stdio client tabs free of cloud-only hosts before and after discovery resolves', async () => {
+  let resolveFetch!: (response: Response) => void;
+  vi.stubGlobal('fetch', vi.fn((url: string) => {
+    if (url.includes('template-catalog')) return Promise.resolve(Response.json({ items: [] }));
+    if (url.includes('integration')) return new Promise<Response>(resolve => { resolveFetch = resolve; });
+    return Promise.resolve(new Response('', { status: 404 }));
+  }));
+  setCachedCloudDisklessMode(false);
+  const host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  try {
+    await act(async () => root!.render(<I18nProvider initialLocale="zh-CN"><McpConnectionPage openLibrary={vi.fn()} openProviders={vi.fn()} /></I18nProvider>));
+
+    const dockTabNames = () => [...document.querySelectorAll('.om-mcp-client-dock [role=tab]')].map(node => node.textContent);
+    const initialTabs = dockTabNames();
+    expect(initialTabs).not.toContain('WorkBuddy');
+    expect(initialTabs).not.toContain('豆包工作');
+    expect(initialTabs).not.toContain('ChatGPT');
+
+    await act(async () => {
+      resolveFetch(Response.json(info));
+      await new Promise(resolveDelay => setTimeout(resolveDelay, 0));
+    });
+    expect(dockTabNames()).toEqual(initialTabs);
+  } finally {
+    setCachedCloudDisklessMode(null);
+  }
 });

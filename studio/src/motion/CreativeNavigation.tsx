@@ -7,7 +7,7 @@ import { Popover } from '../components/ui/Popover';
 import { useI18n } from '../i18n/I18n';
 import { RemixIcon } from '../icons/RemixIcons';
 import { creativeStudios, studioIconTone, mediaLabels, sceneDestination, scenesForStudio, type StudioDestination } from './creativeStudios';
-import { mcpClients, type McpClient } from './mcpClients';
+import { mcpClients, gameMcpClients, type McpClient } from './mcpClients';
 import { useMediaCatalog } from './useMediaCatalog';
 import { destinationTarget, reportCreativeClick, type CreativePage, type CreativeTarget } from './exploreTracking';
 import type { SoundTabId } from './soundTabs';
@@ -61,6 +61,8 @@ export function CreativeNavigation({ specialty, onChooseStudio, destination, sou
   const hasWorkflows = Boolean(onOpenScenario && onOpenScenarioHub);
   const gameStudioEnabled = useCloudFeatureEnabled('gameStudio');
   const designStudioEnabled = useCloudFeatureEnabled('designStudio');
+  const cloudHostedGames = useCloudFeatureEnabled('cloudHostedGames');
+  const visibleMcpClients = cloudHostedGames ? mcpClients : gameMcpClients;
   const visibleStudios = navStudios.filter(studio =>
     (gameStudioEnabled || studio.id !== 'game') && (designStudioEnabled || studio.id !== 'design'),
   );
@@ -179,7 +181,7 @@ export function CreativeNavigation({ specialty, onChooseStudio, destination, sou
             {id === 'mcp' ? <>
               <h2 lang="en">{menuLabel}</h2>
               <div className="om-mcp-client-grid">
-                {mcpClients.map(client => <Button variant="plain" className="om-nav-item" key={client.id} onClick={() => { track('select_client', { ...where, client: client.id }); choose(() => onOpenPage('mcp', client.id)); }}>
+                {visibleMcpClients.map(client => <Button variant="plain" className="om-nav-item" key={client.id} onClick={() => { track('select_client', { ...where, client: client.id }); choose(() => onOpenPage('mcp', client.id)); }}>
                   <McpClientAvatar client={client} /><span>{t(client.name)}</span>
                 </Button>)}
               </div>

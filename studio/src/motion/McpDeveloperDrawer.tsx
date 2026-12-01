@@ -9,7 +9,7 @@ import { useI18n } from '../i18n/I18n';
 import { RemixIcon } from '../icons/RemixIcons';
 import { useCloudFeatureEnabled } from '../utils/cloudFeatures';
 import { GITHUB_REPOSITORY } from './githubRepository';
-import { mcpCapabilities, mcpClientComparison, mcpFaq, mcpReviewGuide, mcpScenarios, mcpWorkflowComparison } from './mcpCapabilities';
+import { filterMcpFaqEntries, mcpCapabilities, mcpClientComparison, mcpReviewGuide, mcpScenarios, mcpWorkflowComparison } from './mcpCapabilities';
 import { SettingsError } from './settingsPrimitives';
 
 type DevTab = 'tools' | 'compat' | 'privacy' | 'faq';
@@ -103,6 +103,7 @@ export function McpDeveloperDrawer({
   const [open, setOpen] = useState(Boolean(deepLinkExample));
   const [tab, setTab] = useState<DevTab>('tools');
   const isHttp = isStreamableHttpTransport(info?.transport);
+  const cloudHostedGames = useCloudFeatureEnabled('cloudHostedGames');
   const designStudio = useCloudFeatureEnabled('designStudio');
   const workflows = useCloudFeatureEnabled('workflows');
   const reviewComments = useCloudFeatureEnabled('reviewComments');
@@ -117,11 +118,11 @@ export function McpDeveloperDrawer({
     if (!isHttp && ['project-file', 'project-edit', 'clip-move'].includes(id)) return false;
     return true;
   });
-  const visibleFaq = mcpFaq.filter(([question]) => {
-    if (!brandKit && question === 'How is a Brand Kit different from a Template?') return false;
-    if (!designStudio && question === 'How does Design Studio work in Cloud Phase 1?') return false;
-    if (!workflows && question === 'How does my Agent run a workflow and save results to Assets?') return false;
-    return true;
+  const visibleFaq = filterMcpFaqEntries({
+    cloudHostedGames,
+    brandKit,
+    designStudio,
+    workflows,
   });
   const costs = isHttp ? [
     'Connecting does not run a model or start a render. Agent subscriptions and OpenDesign media charges are separate.',
@@ -286,11 +287,15 @@ export function McpDeveloperDrawer({
           <TabPanel value="compat" keepMounted className="om-mcp-dev-pane" data-active={tab === 'compat' || undefined} id="mcp-clients">
             <ComparisonTable
               label="Client compatibility"
-              columns={['Capability', 'Codex / Claude Code / Cursor / DeepSeek', 'Desktop / other MCP clients', 'ChatGPT Cloud']}
-              rows={mcpClientComparison}
+              columns={cloudHostedGames
+                ? ['Capability', 'Codex / Claude Code / Cursor / DeepSeek', 'Desktop / other MCP clients', 'ChatGPT Cloud']
+                : ['Capability', 'Codex / Claude Code / Cursor / DeepSeek', 'Desktop / other MCP clients']}
+              rows={cloudHostedGames ? mcpClientComparison : mcpClientComparison.map(row => row.slice(0, 3))}
             />
             <p className="om-mcp-footnote">{t(isHttp
-              ? 'Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token. ChatGPT Cloud requires a public HTTPS URL with OAuth 2.1.'
+              ? (cloudHostedGames
+                ? 'Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token. ChatGPT Cloud requires a public HTTPS URL with OAuth 2.1.'
+                : 'Every client connects to the same Streamable HTTP /mcp endpoint using OAuth 2.1 or a workspace Personal Access Token.')
               : 'Support here describes this local installation. Your Agent must expose the tools and resources; media generation also needs an available provider.')}</p>
             <div className="om-mcp-dev-subhead" id="mcp-comparison">
               <h3>{t('Choose the workflow that fits your idea')}</h3>
@@ -354,19 +359,19 @@ export function McpDeveloperDrawer({
 
           <TabPanel value="faq" keepMounted className="om-mcp-dev-pane om-mcp-faq" data-active={tab === 'faq' || undefined}>
             <div className="om-mcp-dev-faq-list">
-              {visibleFaq.map(([question, answer], index) => (
+              {visibleFaq.map((entry, index) => (
                 <details
-                  key={question}
+                  key={entry.id}
                   className="om-mcp-faq-acc"
                   onToggle={event => {
                     if (event.currentTarget.open) onFaqOpen(index + 1);
                   }}
                 >
                   <summary>
-                    <span>{t(question)}</span>
+                    <span>{t(entry.question)}</span>
                     <RemixIcon name="arrow-down-s-line" size={18} />
                   </summary>
-                  <p className="om-mcp-faq-ans">{t(answer)}</p>
+                  <p className="om-mcp-faq-ans">{t(entry.answer)}</p>
                 </details>
               ))}
             </div>

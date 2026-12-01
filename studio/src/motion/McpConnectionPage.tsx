@@ -12,7 +12,7 @@ import { Tabs, TabsIndicator, TabsList, Tab } from '../components/ui/Tabs';
 import { StudioToastViewport } from '../components/StudioToastViewport';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { useToast } from '../hooks/useToast';
-import { useI18n } from '../i18n/I18n';
+import { useI18n, useRouteDocumentTitle } from '../i18n/I18n';
 import { RemixIcon } from '../icons/RemixIcons';
 import { useCloudFeatureEnabled } from '../utils/cloudFeatures';
 import { useCommunityLink } from './CommunityLink';
@@ -26,8 +26,8 @@ import { McpManualConfiguration } from './McpManualConfiguration';
 import { McpSiteFooter } from './McpSiteFooter';
 import { McpTemplateShowcase } from './McpTemplateShowcase';
 import { McpTiltCard } from './McpTiltCard';
-import { mcpBenefits, mcpCapabilities, mcpFaq, mcpScenarios, platformExportExample, searchRecoveryExample } from './mcpCapabilities';
-import { buildCursorMcpInstallDeeplink, mcpClients as clients, supportsConnection, supportsLocalConnection, type GameMcpClientId, type McpClient } from './mcpClients';
+import { filterMcpFaqEntries, mcpBenefits, mcpCapabilities, mcpScenarios, platformExportExample, searchRecoveryExample } from './mcpCapabilities';
+import { buildCursorMcpInstallDeeplink, gameMcpClients, mcpClients as clients, supportsConnection, supportsLocalConnection, type GameMcpClientId, type McpClient } from './mcpClients';
 import { buildGameClientConfigs, buildGameConnectPrompt, resolveGameMcpEndpoints } from './game/gameClientPrompts';
 import { reportOpenGameMcpConnectCopy, reportOpenGameMcpGuideClick } from './game/gameTracking';
 import { readMcpGalleryPosition } from './mcpGallery';
@@ -42,19 +42,6 @@ import { useAccountSummary } from './AccountSettings';
 import { hasEntitlementModalListeners, openEntitlementModal, useCloudWebMode } from './entitlementModalBus';
 import { isDesktopApp } from '../utils/platformHost';
 import './McpConnectionPage.css';
-
-const cloudFaqQuestions = new Set<string>([
-  'Which Agents are supported?',
-  'How do I switch from local OpenMotion to Cloud?',
-  'Does connecting start generation or spend credits?',
-  'Do I need an OpenMotion API key or third-party BYOK keys?',
-  'Can ChatGPT Cloud connect to this workspace?',
-  'How do I import my own files into a cloud project?',
-  'Can I transcribe recordings and make multilingual platform videos?',
-]);
-const cloudQuickFaq = mcpFaq
-  .filter(([question]) => cloudFaqQuestions.has(question))
-  .map(([questionKey, answerKey]) => ({ id: questionKey, questionKey, answerKey }));
 
 const DSH_PLUGIN_URL = 'https://github.com/nexu-io/openmotion/tree/main/integrations/dsh';
 
@@ -86,8 +73,14 @@ export function McpConnectionPage({
   const community = useCommunityLink();
   const { info, failed, retry } = useIntegrationInfo();
   const brandKitEnabled = useCloudFeatureEnabled('brandKit');
+  const cloudHostedGames = useCloudFeatureEnabled('cloudHostedGames');
+  const stage1Cloud = !cloudHostedGames;
   const httpTransport = isStreamableHttpTransport(info?.transport) ? info.transport : null;
-  const primaryClients = httpTransport ? clients : clients.filter(supportsLocalConnection);
+  const primaryClients = stage1Cloud
+    ? gameMcpClients
+    : httpTransport
+      ? [...gameMcpClients, ...clients.filter(item => item.host === 'chatgpt')]
+      : clients.filter(supportsLocalConnection);
   const [manualScenario, setManualScenario] = useState<{ id: string; text: string } | null>(null);
   const [localRoute, setLocalRoute] = useState(() => readWorkspacePage(location.search, location.hash, location.pathname));
   const [setupResult, setSetupResult] = useState<{
@@ -102,7 +95,10 @@ export function McpConnectionPage({
     else setLocalRoute(previous => ({ ...previous, ...patch }));
   };
   const setClientId = (nextClient: McpClient) => changeRoute({ client: nextClient, setup: 'agent' });
-  const client = clients.find(item => item.id === clientId) ?? clients[0];
+  const client = stage1Cloud
+    ? (primaryClients.find(item => item.id === clientId) ?? primaryClients[0])
+    : (clients.find(item => item.id === clientId) ?? clients[0]);
+  useRouteDocumentTitle(inSettings ? null : `${t('Connect Agent')} — OpenDesign`);
   const clientKey = client.id as tracking.McpClient;
   const manualOpen = setupMode === 'manual';
   const manualPanelId = useId();
@@ -671,7 +667,7 @@ export function McpConnectionPage({
           >
             <div className="om-settings-row">
               <div className="om-control-row">
-                <span className="om-badge" data-active="true">{agent} · OpenMotion MCP</span>
+                <span className="om-badge" data-active="true">{agent} · OpenDesign MCP</span>
                 {'tag' in matchedExample && typeof matchedExample.tag === 'string' && matchedExample.tag ? <span className="om-badge">{t(matchedExample.tag)}</span> : null}
               </div>
               <Button
@@ -772,7 +768,14 @@ export function McpConnectionPage({
             </div>
 
             <div className="om-mcp-faq-acc-list">
-              {(httpTransport ? cloudQuickFaq : mcpQuickFaq).map((item, idx) => (
+              {(httpTransport
+                ? filterMcpFaqEntries({ cloudHostedGames, cloudQuickOnly: true }).map(entry => ({
+                    id: entry.id,
+                    questionKey: entry.question,
+                    answerKey: entry.answer,
+                  }))
+                : mcpQuickFaq
+              ).map((item, idx) => (
                 <details
                   key={item.id}
                   className="om-mcp-faq-acc"

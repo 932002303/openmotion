@@ -42,9 +42,10 @@ function subscribeIntegration(forceRefresh: boolean): { promise: Promise<Integra
       }),
     };
     inflightIntegration = entry;
-    void entry.promise.finally(() => {
+    const clearInflight = () => {
       if (inflightIntegration === entry) inflightIntegration = null;
-    });
+    };
+    void entry.promise.then(clearInflight, clearInflight);
   }
   const active = inflightIntegration!;
   active.subscribers++;
