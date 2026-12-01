@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from 'open-design-ui/button';
 import { useI18n } from '../i18n/I18n';
 import { buildLoginUrl } from './AccountSettings';
-import { campaignPricingUrl, newCampaignEntryId, useBlackFridayActive } from './campaignAttribution';
+import { campaignPricingUrl, campaignUpgradeHref, newCampaignEntryId, upgradeDestination, useBlackFridayActive } from './campaignAttribution';
+import { useAccountSummary } from './AccountSettings';
 import {
   entitlementAttributionFields,
   markExternalCheckoutPending,
@@ -72,6 +73,7 @@ export function EntitlementPromoModal({
 }: EntitlementPromoModalProps) {
   const { t, locale } = useI18n();
   const blackFridayActive = useBlackFridayActive();
+  const { account } = useAccountSummary({ eager: false });
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [entryId, setEntryId] = useState(() => initialEntryId ?? newCampaignEntryId());
   const [busy, setBusy] = useState(false);
@@ -121,22 +123,23 @@ export function EntitlementPromoModal({
   const handlePrimaryCta = () => {
     if (busy) return;
     setBusy(true);
+    const pricingUrl = isGuest ? null : campaignUpgradeHref('openmotion_header_pricing', entryId, account, () => campaignPricingUrl(locale, 'openmotion_header_pricing', entryId));
     void trackMotion('ui_click', {
       page_name: 'studio',
       area: 'entitlement_modal',
       element: isGuest ? 'sign_in' : 'view_plans',
       hook_id: hookId,
       entry_id: entryId,
+      ...(pricingUrl ? { destination: upgradeDestination(pricingUrl) } : {}),
       ...attrFields,
     });
-    if (isGuest) {
+    if (isGuest || !pricingUrl) {
       // Signing in leaves the page; keep the upgrade step so it comes back once the account is known to be Free or Go.
       rememberUpgradeIntent(hookId, attribution);
       window.location.assign(buildLoginUrl(returnTo, { hookId, entryId }));
       return;
     }
     markExternalCheckoutPending(hookId, entryId, attribution);
-    const pricingUrl = campaignPricingUrl(locale, 'openmotion_header_pricing', entryId);
     const page = window.open(pricingUrl, '_blank');
     if (page) page.opener = null;
     setBusy(false);

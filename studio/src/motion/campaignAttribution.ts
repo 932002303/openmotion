@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isDesktopApp } from '../utils/platformHost';
+import type { CloudAccountSummary } from './AccountSettings';
+import { consolePlansHref, upgradeHandoffHref } from './accountOffer';
 import type { ExploreFilters } from './workspacePageRouting';
 
 /**
@@ -110,7 +112,7 @@ export const shouldShowBlackFridayBanner = () => blackFridayActive() && !bannerD
  * Where the Pricing entry happened: the top campaign banner, the Explore hero, a model hub promo pill, the header
  * Pricing entry, or the automatic Pricing redirect after a Free/Go Google One Tap sign-in.
  */
-export type CampaignEntrySource = 'openmotion_bf_banner' | 'openmotion_bf_hero' | 'openmotion_bf_hub' | 'openmotion_header_pricing' | 'openmotion_onetap';
+export type CampaignEntrySource = 'openmotion_bf_banner' | 'openmotion_bf_hero' | 'openmotion_bf_hub' | 'openmotion_header_pricing' | 'openmotion_onetap' | 'openmotion_hub_plans';
 /**
  * The `od_entry_source` sent for these entries. AMR keeps an attribution only for registered sources, and
  * `openmotion_manage_subscription` is the OpenMotion source it already accepts; an unregistered value would drop the
@@ -124,6 +126,7 @@ const utmMedium: Record<CampaignEntrySource, string> = {
   openmotion_bf_hub: 'model_hub',
   openmotion_header_pricing: 'header',
   openmotion_onetap: 'onetap',
+  openmotion_hub_plans: 'model_hub_plans',
 };
 
 export function newCampaignEntryId() {
@@ -153,21 +156,64 @@ export function campaignPricingHref(
 ): string {
   const direct = campaignPricingUrl(locale, source, entryId);
   if (!useUpgradeHandoff) return direct;
-  const parsedDirect = new URL(direct);
-  const params = new URLSearchParams();
-  params.set('targetPath', locale.startsWith('zh') ? '/zh/pricing' : '/pricing');
-  if (signedInBinding?.requireAuth) {
-    params.set('requireAuth', '1');
-    if (signedInBinding.expectedAppUserId) {
-      params.set('expectedAppUserId', signedInBinding.expectedAppUserId);
-    }
+  return upgradeHandoffHref(
+    { targetPath: locale.startsWith('zh') ? '/zh/pricing' : '/pricing', ...signedInBinding },
+    new URL(direct).searchParams,
+  );
+}
+
+/** Whether an upgrade click from this account can open the OpenDesign plans dialog directly instead of public Pricing. */
+export function canOpenPlansDirectly(account: CloudAccountSummary | null | undefined): boolean {
+  return account?.state === 'signed-in' && account.authMode !== 'dev';
+}
+
+/**
+ * The plans dialog in the OpenDesign console (`/dashboard?billing=plan`) for a signed-in account, with the same
+ * attribution fields a Pricing link carries. Signed-in accounts skip public Pricing, where they would choose a plan
+ * and press subscribe again before reaching the same dialog. In browser cloud mode the address goes through
+ * same-origin `/auth/upgrade-handoff`, bound to the account the page expects, so the console opens on that account.
+ */
+export function campaignPlansHref(
+  source: CampaignEntrySource,
+  entryId: string,
+  account: CloudAccountSummary,
+  options: { desktop?: boolean; at?: Date } = {},
+): string {
+  const at = options.at ?? new Date();
+  const params = new URL(campaignPricingUrl('en', source, entryId, at)).searchParams;
+  const useUpgradeHandoff = !(options.desktop ?? isDesktopApp()) && account.authMode === 'oidc' && account.upgradeHandoffEnabled !== false
+    && typeof window !== 'undefined' && Boolean(window.location?.origin);
+  return consolePlansHref(
+    account.consoleUrl,
+    params,
+    useUpgradeHandoff ? { targetPath: '/dashboard', requireAuth: true, expectedAppUserId: account.appUserId } : null,
+  );
+}
+
+/**
+ * Where an upgrade click goes: the plans dialog for a signed-in account, public Pricing otherwise (a guest still sees
+ * the plans and signs in there). `pricing` builds the Pricing address the entry used before.
+ */
+export function campaignUpgradeHref(
+  source: CampaignEntrySource,
+  entryId: string,
+  account: CloudAccountSummary | null | undefined,
+  pricing: () => string,
+): string {
+  return account && canOpenPlansDirectly(account) ? campaignPlansHref(source, entryId, account) : pricing();
+}
+
+/**
+ * Where an upgrade address lands, reported as `destination` on the click: `amr_plans` for the console plans dialog
+ * (`billing=plan`, directly or through `/auth/upgrade-handoff`), `landing_pricing` for the website Pricing page.
+ */
+export type UpgradeDestination = 'amr_plans' | 'landing_pricing';
+export function upgradeDestination(href: string): UpgradeDestination {
+  try {
+    return new URL(href, 'https://open-design.ai').searchParams.get('billing') === 'plan' ? 'amr_plans' : 'landing_pricing';
+  } catch {
+    return 'landing_pricing';
   }
-  for (const [key, value] of parsedDirect.searchParams.entries()) {
-    params.set(key, value);
-  }
-  const relative = `/auth/upgrade-handoff?${params.toString()}`;
-  const baseOrigin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
-  return baseOrigin ? new URL(relative, baseOrigin).href : relative;
 }
 
 /**

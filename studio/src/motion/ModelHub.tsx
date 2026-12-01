@@ -20,7 +20,7 @@ import type { AssetDraft } from './AssetComposer';
 import { findModelHub, type HubShowcaseCase } from './modelHubs';
 import { HubVideoWall } from './HubVideoWall';
 import { reportHubCardImpression, reportHubClick, reportHubPageView } from './exploreTracking';
-import { BLACK_FRIDAY_CAMPAIGN, campaignPricingUrl, newCampaignEntryId, pricingLinkTargetProps, useBlackFridayActive } from './campaignAttribution';
+import { BLACK_FRIDAY_CAMPAIGN, campaignPlansHref, campaignPricingUrl, campaignUpgradeHref, canOpenPlansDirectly, newCampaignEntryId, pricingLinkTargetProps, upgradeDestination, useBlackFridayActive } from './campaignAttribution';
 import { hasEntitlementModalListeners, markExternalCheckoutPending, openEntitlementModal, useCloudWebMode } from './entitlementModalBus';
 import { useTemplateImpressions } from './useTemplateImpressions';
 import { BackToExploreButton } from './BackToExploreButton';
@@ -402,7 +402,8 @@ export function ModelHub({ id, onExplore, onProvider, onOpenMcp, onModel, onUse,
   const summaryText = t(hub.summary);
   const primaryCtaText = hub.primaryCta ? t(hub.primaryCta) : t('Open in {studio}', { studio: t('Motion Studio') });
   const promoBadgeText = hub.promoBadge ? t(hub.promoBadge) : undefined;
-  const pricingHref = campaignPricingUrl(locale, 'openmotion_bf_hub', entryId);
+  const upgradeHref = (id: string) => campaignUpgradeHref('openmotion_bf_hub', id, account.account, () => campaignPricingUrl(locale, 'openmotion_bf_hub', id));
+  const pricingHref = upgradeHref(entryId);
 
   const showcaseTags = Array.from(new Map(
     (hub.cases ?? []).map(item => [item.tag, t(item.tag)])
@@ -414,19 +415,49 @@ export function ModelHub({ id, onExplore, onProvider, onOpenMcp, onModel, onUse,
   const claimPromo = (event: React.MouseEvent<HTMLAnchorElement>) => {
     const clickedEntryId = entryId;
     markExternalCheckoutPending('bf_hub', clickedEntryId);
+    const targetUrl = upgradeHref(clickedEntryId);
     track('hub_hero', 'claim_offer', {
       campaignId: BLACK_FRIDAY_CAMPAIGN,
       hookId: 'bf_hub',
       entryId: clickedEntryId,
+      destination: upgradeDestination(targetUrl),
       interactionMethod: event.detail === 0 ? 'keyboard' : 'pointer',
     });
-    const targetUrl = campaignPricingUrl(locale, 'openmotion_bf_hub', clickedEntryId);
     event.currentTarget.href = targetUrl;
     window.setTimeout(() => setEntryId(newCampaignEntryId()), 0);
     if (isDesktopApp() && (event.button === 0 || event.button === 1)) {
       event.preventDefault();
       void openBillingAndRefreshOnFocus(targetUrl);
     }
+  };
+
+  // A signed-in account opens the console plans dialog directly; before, this went to Settings › Subscription first.
+  const viewPlans = () => {
+    if (!signedIn) {
+      track('hub_availability', 'sign_in');
+      onSettings('account');
+      return;
+    }
+    const current = account.account;
+    if (!current || !canOpenPlansDirectly(current)) {
+      track('hub_availability', 'view_plans');
+      onSettings('subscription');
+      return;
+    }
+    const clickedEntryId = newCampaignEntryId();
+    const targetUrl = campaignPlansHref('openmotion_hub_plans', clickedEntryId, current);
+    track('hub_availability', 'view_plans', { entryId: clickedEntryId, destination: upgradeDestination(targetUrl) });
+    // Mark the checkout return only once the plans page opened, so a blocked window leaves no pending refresh.
+    if (isDesktopApp()) {
+      void openBillingAndRefreshOnFocus(targetUrl).then(({ opened }) => {
+        if (opened) markExternalCheckoutPending(undefined, clickedEntryId);
+      }, () => {});
+      return;
+    }
+    const page = window.open(targetUrl, '_blank');
+    if (!page) return;
+    page.opener = null;
+    markExternalCheckoutPending(undefined, clickedEntryId);
   };
 
   if (isShowcaseHub) {
@@ -908,7 +939,7 @@ export function ModelHub({ id, onExplore, onProvider, onOpenMcp, onModel, onUse,
               <span className="om-model-hub-path-label">{t('OpenDesign Model Gateway')}</span>
               <strong><RemixIcon name="account-circle-line" size={16} />{t(signedIn ? 'Use it with your OpenDesign plan' : 'Sign in and subscribe')}</strong>
               <p>{t(signedIn ? '{model} appears here as soon as OpenDesign serves it on your plan. No API key needed.' : 'Sign in to OpenDesign with a paid plan and use {model} right away. No API key needed.', { model: hub.modelName })}</p>
-              <Button variant="ghost" className="om-button h-auto" data-primary onClick={() => { track('hub_availability', signedIn ? 'view_plans' : 'sign_in'); onSettings(signedIn ? 'subscription' : 'account'); }}>{t(signedIn ? 'View plans' : 'Sign in')}<RemixIcon name="arrow-right-line" size={16} /></Button>
+              <Button variant="ghost" className="om-button h-auto" data-primary onClick={viewPlans}>{t(signedIn ? 'View plans' : 'Sign in')}<RemixIcon name="arrow-right-line" size={16} /></Button>
             </div>
           </div>}
     </section>

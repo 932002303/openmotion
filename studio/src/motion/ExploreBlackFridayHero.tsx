@@ -9,6 +9,8 @@ import {
   BLACK_FRIDAY_CAMPAIGN,
   blackFridayHeroActive,
   campaignPricingUrl,
+  campaignUpgradeHref,
+  upgradeDestination,
   newCampaignEntryId,
   pricingLinkTargetProps,
   readBlackFridayCountdown,
@@ -20,6 +22,7 @@ import {
   shouldSkipExploreHeroIntro,
 } from './magi2LaunchModalConfig';
 import { trackMotion } from './tracking';
+import { useAccountSummary } from './AccountSettings';
 
 let heroImpressionReported = false;
 /** Test hook: clear the page-load impression guard between renders. */
@@ -382,6 +385,7 @@ const CorridorStage = memo(function CorridorStage({
 
 export function ExploreBlackFridayHero({ active = true, onExpire }: { active?: boolean; onExpire?: () => void } = {}) {
   const { locale, t } = useI18n();
+  const { account } = useAccountSummary({ eager: false });
   const script = locale.startsWith('zh') ? 'zh' : (locale === 'ja' || locale === 'ko') ? 'cjk' : 'latin';
   const [entryId, setEntryId] = useState(newCampaignEntryId);
   useEffect(() => {
@@ -846,10 +850,12 @@ export function ExploreBlackFridayHero({ active = true, onExpire }: { active?: b
     interactionRef.current.hoveringTile = false;
   };
 
-  const pricingHref = campaignPricingUrl(locale, 'openmotion_bf_hero', entryId);
+  const upgradeHref = (id: string) => campaignUpgradeHref('openmotion_bf_hero', id, account, () => campaignPricingUrl(locale, 'openmotion_bf_hero', id));
+  const pricingHref = upgradeHref(entryId);
   const claimOffer = (event: MouseEvent<HTMLAnchorElement>) => {
     const clickedEntryId = entryId;
     markExternalCheckoutPending('bf_hero', clickedEntryId);
+    const targetUrl = upgradeHref(clickedEntryId);
     void trackMotion('ui_click', {
       page_name: 'explore',
       area: 'campaign_banner',
@@ -857,9 +863,9 @@ export function ExploreBlackFridayHero({ active = true, onExpire }: { active?: b
       campaign_id: BLACK_FRIDAY_CAMPAIGN,
       entry_id: clickedEntryId,
       hook_id: 'bf_hero',
+      destination: upgradeDestination(targetUrl),
       interaction_method: event.detail === 0 ? 'keyboard' : 'pointer',
     });
-    const targetUrl = campaignPricingUrl(locale, 'openmotion_bf_hero', clickedEntryId);
     event.currentTarget.href = targetUrl;
     window.setTimeout(() => setEntryId(newCampaignEntryId()), 0);
     if (isDesktopApp() && (event.button === 0 || event.button === 1)) {

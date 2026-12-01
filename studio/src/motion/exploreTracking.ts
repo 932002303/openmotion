@@ -52,15 +52,15 @@ export function reportHubClick(hub: string, area: HubArea, element: Click['eleme
     video?: string; template?: string; position?: number; model?: string; signedIn?: boolean; filter?: string;
     action?: Click['template_action']; hookId?: Click['hook_id']; entryId?: string;
     campaignId?: Click['campaign_id']; promptEdited?: boolean; copyStatus?: Click['copy_status'];
-    interactionMethod?: Click['interaction_method'];
+    interactionMethod?: Click['interaction_method']; destination?: Click['destination'];
   } = {}) {
-  const { video, template, position, model, signedIn, filter, action, hookId, entryId, campaignId, promptEdited, copyStatus, interactionMethod } = fields;
+  const { video, template, position, model, signedIn, filter, action, hookId, entryId, campaignId, promptEdited, copyStatus, interactionMethod, destination } = fields;
   const filterId = filter === undefined ? {} : optionId(filter);
   send('ui_click', { page_name: 'model_hub', area, element, ...slugField('hub_id', hub), ...slugField('hub_video_id', video), ...slugField('template_id', template), ...modelFields(model),
     ...(position === undefined ? {} : { position }), ...(signedIn === undefined ? {} : { signed_in: signedIn }), ...filterId, ...(action ? { template_action: action } : {}),
     ...(hookId ? { hook_id: hookId } : {}), ...(entryId ? { entry_id: entryId } : {}), ...(campaignId ? { campaign_id: campaignId } : {}),
     ...(promptEdited === undefined ? {} : { prompt_edited: promptEdited }), ...(copyStatus ? { copy_status: copyStatus } : {}),
-    ...(interactionMethod ? { interaction_method: interactionMethod } : {}) });
+    ...(interactionMethod ? { interaction_method: interactionMethod } : {}), ...(destination ? { destination } : {}) });
 }
 export function reportHubCardImpression(hub: string, template: string, position: number, signedIn: boolean, filter?: string) {
   const filterId = filter === undefined ? {} : optionId(filter);

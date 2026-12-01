@@ -150,6 +150,12 @@ share that registered entry source; their `ui_click` elements (`manage_subscript
 **Upgrade to Plus** `view_plans` click on the empty model catalog (`area=provider_detail`), also sends
 `entry_id`, equal to the `od_entry_id` of the address that click opens, so the click joins the Pricing
 visit and payment AMR attributes to it.
+Every upgrade click (header Pricing, Black Friday banner / Explore hero / model hub promo pill, the MAGI-2 launch
+modal, the upgrade modal's **View plans**, the model hub availability **View plans**, and the settings and empty-catalog
+subscription links) also reports `destination`: `amr_plans` when the address opens the console plans dialog
+(`billing=plan`, directly or through `/auth/upgrade-handoff`), `landing_pricing` when it opens the website Pricing page.
+A signed-in (non-dev) account goes to `amr_plans`; a guest keeps `landing_pricing`. The model hub availability
+**View plans** button uses `utm_medium=model_hub_plans`.
 A dedicated upgrade source needs AMR to register it first. The page address
 retains `billing=plan` and contains no account, installation or credential data.
 AMR must accept the OpenMotion origin and entry source in its attribution

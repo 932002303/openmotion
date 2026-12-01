@@ -6,6 +6,7 @@ import { RemixIcon } from '../icons/RemixIcons';
 import { useToast } from '../hooks/useToast';
 import { StudioToastViewport } from '../components/StudioToastViewport';
 import { activeAccountOffer, buildSubscriptionUrl, MULTIMODAL_CAPABILITIES, subscriptionEntryId } from './accountOffer';
+import { upgradeDestination } from './campaignAttribution';
 import { gatewayRequest, type CloudApiError } from './gatewayClient';
 import * as tracking from './pageTracking';
 import { notifyProvidersChanged, useProviderDirectory, type CloudProviderDirectory } from './useProviderDirectory';
@@ -261,7 +262,7 @@ function EmptyModelCatalogCard({
       event.currentTarget.href = buildSubscriptionUrl(consoleUrl, 'openmotion_manage_subscription');
     }
     const entryId = subscriptionEntryId(event.currentTarget.href);
-    tracking.reportSettingsClick('provider_detail', 'view_plans', entryId ? { entry_id: entryId } : {});
+    tracking.reportSettingsClick('provider_detail', 'view_plans', { ...(entryId ? { entry_id: entryId } : {}), destination: upgradeDestination(event.currentTarget.href) });
   };
   return (
     <section className="om-card om-plan-guide" data-empty-models="true">

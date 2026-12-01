@@ -394,3 +394,33 @@ it('re-subscribes showcase card impressions after a masonry column re-pack and w
     vi.useRealTimers();
   }
 });
+
+it('opens the console plans dialog from "View plans" when signed in, and keeps guests on sign-in', async () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null);
+  const onSettings = vi.fn();
+  accountSummaryMock = { account: { state: 'signed-in', authMode: 'oidc', plan: 'Free', appUserId: 'usr_app_1', consoleUrl: 'https://open-design.ai/cloud' } as never, error: false };
+  await act(async () => root.render(<I18nProvider initialLocale="en"><ModelHub id="gemini-4" hasProject onExplore={() => {}} onProvider={() => {}} onModel={() => {}} onUse={() => {}} onSettings={onSettings} /></I18nProvider>));
+  await act(async () => button('View plans', container).click());
+  expect(onSettings).not.toHaveBeenCalled();
+  const url = new URL(String(open.mock.calls[0][0]));
+  expect(url.pathname).toBe('/auth/upgrade-handoff');
+  expect(url.searchParams.get('targetPath')).toBe('/dashboard');
+  expect(url.searchParams.get('billing')).toBe('plan');
+  expect(url.searchParams.get('utm_medium')).toBe('model_hub_plans');
+  const click = clicks().at(-1)!;
+  expect(click).toMatchObject({ area: 'hub_availability', element: 'view_plans', destination: 'amr_plans', signed_in: true });
+  expect(url.searchParams.get('od_entry_id')).toBe(click.entry_id);
+  expect(validProperties(studioEvents, 'ui_click', click)).toBe(true);
+  // The window was blocked (open returned null): no checkout return is left pending.
+  expect(consumeExternalCheckoutPending()).toBeNull();
+  open.mockReturnValue({ opener: window } as unknown as Window);
+  await act(async () => button('View plans', container).click());
+  expect(consumeExternalCheckoutPending()).toMatchObject({ entryId: clicks().at(-1)!.entry_id });
+
+  open.mockClear();
+  accountSummaryMock = { account: { state: 'signed-out' }, error: false };
+  await act(async () => root.render(<I18nProvider initialLocale="en"><ModelHub id="gemini-4" hasProject onExplore={() => {}} onProvider={() => {}} onModel={() => {}} onUse={() => {}} onSettings={onSettings} /></I18nProvider>));
+  await act(async () => button('Sign in', container.querySelector('.om-model-hub-paths')!).click());
+  expect(open).not.toHaveBeenCalled();
+  expect(onSettings).toHaveBeenCalledWith('account');
+});

@@ -21,6 +21,74 @@ export const ACCOUNT_OFFER: AccountOffer | null = {
 };
 
 export const DEFAULT_CONSOLE_URL = 'https://open-design.ai';
+export const DEFAULT_CONSOLE_PLAN_URL = 'https://open-design.ai/cloud/dashboard?billing=plan';
+
+/**
+ * The console plans dialog (`<console>/dashboard?billing=plan`) for a configured console address (server default
+ * `https://open-design.ai/cloud`). An address already ending in `/dashboard` is kept; any other gets `/dashboard`. A
+ * missing or unusable address, or the bare production host, falls back to `https://open-design.ai/cloud/dashboard`.
+ */
+export function consolePlansUrl(consoleUrl?: string | null): URL {
+  if (consoleUrl) {
+    try {
+      const parsed = new URL(consoleUrl);
+      if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && !parsed.username && !parsed.password) {
+        const cleanPath = parsed.pathname.replace(/\/+$/, '');
+        // The bare production host means the default console; any other configured base is used as given.
+        if (!cleanPath && parsed.origin === DEFAULT_CONSOLE_URL) return new URL(DEFAULT_CONSOLE_PLAN_URL);
+        const dashboardPath = cleanPath.endsWith('/dashboard') ? cleanPath : `${cleanPath}/dashboard`;
+        const out = new URL(dashboardPath, parsed.origin);
+        out.searchParams.set('billing', 'plan');
+        return out;
+      }
+    } catch {
+      // Fall back to the production console below.
+    }
+  }
+  return new URL(DEFAULT_CONSOLE_PLAN_URL);
+}
+
+/** How a same-origin `/auth/upgrade-handoff` address is bound: where it lands and which account it expects. */
+export type UpgradeHandoffBinding = {
+  targetPath?: string;
+  requireAuth?: boolean;
+  expectedAppUserId?: string | null;
+};
+
+/**
+ * The same-origin `/auth/upgrade-handoff` address that carries `params` to `targetPath` on the console or website. The
+ * server forwards only `billing`, `od_*` and `utm_*` (`src/auth/routes.ts`). Absolute on this page's origin; relative
+ * outside a browser.
+ */
+export function upgradeHandoffHref(binding: UpgradeHandoffBinding, params: URLSearchParams): string {
+  const out = new URLSearchParams();
+  if (binding.targetPath) out.set('targetPath', binding.targetPath);
+  if (binding.requireAuth) {
+    out.set('requireAuth', '1');
+    if (binding.expectedAppUserId) out.set('expectedAppUserId', binding.expectedAppUserId);
+  }
+  for (const [key, value] of params.entries()) out.set(key, value);
+  const relative = `/auth/upgrade-handoff?${out.toString()}`;
+  const baseOrigin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+  return baseOrigin ? new URL(relative, baseOrigin).href : relative;
+}
+
+/**
+ * The plans dialog address with `params` (attribution), directly on the console or through the upgrade handoff. Every
+ * plans entry builds its address here so a change to the handoff contract reaches all of them.
+ */
+export function consolePlansHref(
+  consoleUrl: string | null | undefined,
+  params: URLSearchParams,
+  handoff?: UpgradeHandoffBinding | null,
+): string {
+  const query = new URLSearchParams({ billing: 'plan' });
+  for (const [key, value] of params.entries()) query.set(key, value);
+  if (handoff) return upgradeHandoffHref(handoff, query);
+  const url = consolePlansUrl(consoleUrl);
+  for (const [key, value] of query.entries()) url.searchParams.set(key, value);
+  return url.href;
+}
 
 export function buildSubscriptionUrl(
   consoleUrl?: string | null,
@@ -33,35 +101,12 @@ export function buildSubscriptionUrl(
   },
 ): string {
   const params = new URLSearchParams({
-    billing: 'plan',
     od_origin: 'openmotion',
     od_entry_source: entrySource,
     od_entry_id: crypto.randomUUID(),
     od_entry_at: new Date().toISOString(),
   });
-  if (options?.useUpgradeHandoff) {
-    const baseOrigin =
-      typeof window !== 'undefined' && window.location?.origin
-        ? window.location.origin
-        : DEFAULT_CONSOLE_URL;
-    const handoff = new URL('/auth/upgrade-handoff', baseOrigin);
-    if (options.targetPath) {
-      handoff.searchParams.set('targetPath', options.targetPath);
-    }
-    if (options.requireAuth) {
-      handoff.searchParams.set('requireAuth', '1');
-      if (options.expectedAppUserId) {
-        handoff.searchParams.set('expectedAppUserId', options.expectedAppUserId);
-      }
-    }
-    for (const [key, value] of params.entries()) {
-      handoff.searchParams.set(key, value);
-    }
-    return handoff.href;
-  }
-  const url = new URL((consoleUrl || DEFAULT_CONSOLE_URL).replace(/\/+$/, '') + '/dashboard');
-  url.search = params.toString();
-  return url.href;
+  return consolePlansHref(consoleUrl, params, options?.useUpgradeHandoff ? options : null);
 }
 
 /**

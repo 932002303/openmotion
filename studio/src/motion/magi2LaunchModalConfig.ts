@@ -5,13 +5,14 @@ import {
   blackFridayActive,
   readBlackFridayCountdownRemainingMs,
 } from './campaignAttribution';
+import { consolePlansUrl } from './accountOffer';
 
 export const MAGI2_MODAL_CAMPAIGN_ID = BLACK_FRIDAY_CAMPAIGN;
 export const MAGI2_MODAL_SEEN_COOKIE = 'od_bf_magi2_modal_seen';
 export const MAGI2_MODAL_SEEN_PARAM = 'od_bf_seen';
 export const MAGI2_MODAL_DISMISSED_STORAGE_NAME = MAGI2_MODAL_SEEN_COOKIE;
 export const MAGI2_MODAL_OPEN_EVENT = 'om:magi2-modal-change';
-export const DEFAULT_CONSOLE_PLAN_URL = 'https://open-design.ai/cloud/dashboard?billing=plan';
+export { DEFAULT_CONSOLE_PLAN_URL } from './accountOffer';
 export const MAGI2_MODAL_VIDEO_URL = 'https://open-design.ai/black-friday-modal/magi2-planet-6s.mp4';
 
 const CLOUD_QUERY_CONTROL_KEYS = new Set([
@@ -189,28 +190,6 @@ export function shouldSkipExploreHeroIntro(): boolean {
   return isMagi2ModalOpen();
 }
 
-function resolveConsolePlanBase(consoleUrl?: string | null): URL {
-  if (consoleUrl) {
-    try {
-      const parsed = new URL(consoleUrl);
-      if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
-        const cleanPath = parsed.pathname.replace(/\/+$/, '');
-        const dashboardPath = cleanPath.endsWith('/dashboard')
-          ? cleanPath
-          : cleanPath.endsWith('/cloud')
-            ? `${cleanPath}/dashboard`
-            : `${cleanPath}/cloud/dashboard`;
-        const out = new URL(dashboardPath, parsed.origin);
-        out.searchParams.set('billing', 'plan');
-        return out;
-      }
-    } catch {
-      // Fall back to production console URL below.
-    }
-  }
-  return new URL(DEFAULT_CONSOLE_PLAN_URL);
-}
-
 /**
  * Build the direct Cloud Console plan URL (`https://open-design.ai/cloud/dashboard?billing=plan`)
  * carrying OpenMotion attribution + incoming marketing query parameters while stripping protocol control keys.
@@ -226,7 +205,7 @@ export function buildMagi2ConsolePlanUrl(
 ): string {
   const at = options?.at ?? new Date();
   const campaign = options?.campaign ?? blackFridayActive(at.getTime());
-  const target = resolveConsolePlanBase(options?.consoleUrl);
+  const target = consolePlansUrl(options?.consoleUrl);
 
   target.searchParams.set('billing', 'plan');
   target.searchParams.set('od_origin', 'openmotion');

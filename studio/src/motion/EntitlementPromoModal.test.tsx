@@ -8,6 +8,8 @@ import { EntitlementPromoModal } from './EntitlementPromoModal';
 
 vi.mock('../i18n/I18n', () => ({ useI18n: () => ({ t: (text: string) => text, locale: 'en' }) }));
 vi.mock('./tracking', () => ({ trackMotion: vi.fn() }));
+const accountState = vi.hoisted(() => ({ account: null as Record<string, unknown> | null }));
+vi.mock('./AccountSettings', () => ({ useAccountSummary: () => ({ account: accountState.account }) }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let host: HTMLDivElement;
@@ -52,6 +54,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  accountState.account = null;
 });
 
 it('ships a WebP first frame for every clip and prioritizes the leading card', () => {
@@ -126,4 +129,23 @@ it('keeps posters for reduced motion, Save-Data, and background tabs', async () 
   visible.mockReturnValue(false);
   act(() => document.dispatchEvent(new Event('visibilitychange')));
   expect(host.querySelectorAll('video')).toHaveLength(1);
+});
+
+it('opens the plans dialog directly for a signed-in account, and public Pricing when the account is unknown', () => {
+  const opened: string[] = [];
+  vi.stubGlobal('open', (url: string) => { opened.push(url); return {}; });
+  accountState.account = { state: 'signed-in', authMode: 'oidc', plan: 'free', appUserId: 'usr_app_1', consoleUrl: 'https://open-design.ai/cloud' };
+  act(() => root.render(<EntitlementPromoModal open mode="upgrade" hookId="studio_generate" entryId="7d1c6f4e-6a1f-4c55-9a43-0c7a4a0a8f11" onClose={() => {}} />));
+  act(() => host.querySelector<HTMLButtonElement>('.om-epm-cta')!.click());
+  const plans = new URL(opened[0]!);
+  expect(plans.pathname).toBe('/auth/upgrade-handoff');
+  expect(plans.searchParams.get('targetPath')).toBe('/dashboard');
+  expect(plans.searchParams.get('billing')).toBe('plan');
+  expect(plans.searchParams.get('od_entry_id')).toBe('7d1c6f4e-6a1f-4c55-9a43-0c7a4a0a8f11');
+
+  accountState.account = null;
+  act(() => root.render(<EntitlementPromoModal open={false} mode="upgrade" hookId="studio_generate" onClose={() => {}} />));
+  act(() => root.render(<EntitlementPromoModal open mode="upgrade" hookId="studio_generate" onClose={() => {}} />));
+  act(() => host.querySelector<HTMLButtonElement>('.om-epm-cta')!.click());
+  expect(new URL(opened[1]!).pathname).toBe('/pricing/');
 });

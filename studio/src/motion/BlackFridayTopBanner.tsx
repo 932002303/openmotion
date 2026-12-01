@@ -4,7 +4,7 @@ import { isDesktopApp, openBillingAndRefreshOnFocus } from '../utils/platformHos
 import { useI18n } from '../i18n/I18n';
 import flameArtUrl from './bf-dusk-flame.jpg';
 import styles from './BlackFridayTopBanner.module.css';
-import { BLACK_FRIDAY_CAMPAIGN, COUNTDOWN_CYCLE_SECONDS, blackFridayActive, campaignPricingUrl, newCampaignEntryId, pricingLinkTargetProps, readBlackFridayCountdown } from './campaignAttribution';
+import { BLACK_FRIDAY_CAMPAIGN, COUNTDOWN_CYCLE_SECONDS, blackFridayActive, campaignPricingUrl, campaignUpgradeHref, newCampaignEntryId, pricingLinkTargetProps, readBlackFridayCountdown, upgradeDestination } from './campaignAttribution';
 import { markExternalCheckoutPending } from './entitlementModalBus';
 import type { CreativePage } from './exploreTracking';
 import { trackMotion } from './tracking';
@@ -65,15 +65,16 @@ export function BlackFridayTopBanner({ onClose, onExpire, trackingPage }: { onCl
     };
   }, [onExpire]);
 
-  const pricingHref = campaignPricingUrl(locale, 'openmotion_bf_banner', entryId);
+  const upgradeHref = (id: string) => campaignUpgradeHref('openmotion_bf_banner', id, account, () => campaignPricingUrl(locale, 'openmotion_bf_banner', id));
+  const pricingHref = upgradeHref(entryId);
   const method = (event: MouseEvent) => event.detail === 0 ? 'keyboard' as const : 'pointer' as const;
   function claimOffer(event: MouseEvent<HTMLAnchorElement>) {
     markExternalCheckoutPending('bf_banner', entryId);
     // A guest sees the offer on Pricing but buys only after signing in; keep the upgrade step for when they do.
     if (account?.state === 'signed-out') rememberUpgradeIntent('bf_banner');
-    void trackMotion('ui_click', { page_name: trackingPage, area: 'campaign_banner', element: 'claim_offer', campaign_id: BLACK_FRIDAY_CAMPAIGN, entry_id: entryId, hook_id: 'bf_banner', interaction_method: method(event) });
     // Stamp the click time on the address the browser is about to open, then replace the id for the next click.
-    const targetUrl = campaignPricingUrl(locale, 'openmotion_bf_banner', entryId);
+    const targetUrl = upgradeHref(entryId);
+    void trackMotion('ui_click', { page_name: trackingPage, area: 'campaign_banner', element: 'claim_offer', campaign_id: BLACK_FRIDAY_CAMPAIGN, entry_id: entryId, hook_id: 'bf_banner', destination: upgradeDestination(targetUrl), interaction_method: method(event) });
     event.currentTarget.href = targetUrl;
     window.setTimeout(() => setEntryId(newCampaignEntryId()), 0);
     if (isDesktopApp() && (event.button === 0 || event.button === 1)) {
