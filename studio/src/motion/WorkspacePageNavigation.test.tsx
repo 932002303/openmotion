@@ -1063,6 +1063,7 @@ it('opens a collection with its filters and opens individual Explore cards direc
     await act(async () => target.click());
   };
   const works = (root: Element) => [...root.querySelectorAll<HTMLElement>('[data-template-id]')].map(work => work.dataset.templateId);
+  const brandSeries = (root: Element) => [...root.querySelectorAll<HTMLElement>('[data-brand-series]')].map(card => card.dataset.brandSeries);
   const library = () => container.querySelector<HTMLElement>('[data-motion-template-library]')!;
   await pick('Partnership announcements');
   expect(works(shelf)).toEqual(['Second launch']);
@@ -1078,7 +1079,7 @@ it('opens a collection with its filters and opens individual Explore cards direc
   await pick('View collection');
   expect(page().templateCollection).toBe('top-100-brands');
   expect(library().querySelector('[aria-label="TOP 100 brands"]')?.getAttribute('aria-pressed')).toBe('true');
-  expect(works(library())).toEqual(['First launch', 'Second launch', 'AI release']);
+  expect(brandSeries(library())).toEqual(['Figma', 'OpenAI']);
   const all = library().querySelector<HTMLButtonElement>('[aria-label="Video purpose"] button')!;
   await act(async () => all.click());
   expect(page().templateCollection).toBeNull();

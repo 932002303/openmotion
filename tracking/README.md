@@ -303,7 +303,7 @@ and [DSH's client declaration](https://github.com/deepseek-ai/deepseek-harness/b
 
 ## Brand-story discovery and reuse
 
-The opt-in `brandStoriesPreview=1` template-library surface reuses the existing
+The brand-story template-library surface reuses the existing
 Studio transport, closed registry and installation-wide privacy controls. It does
 not add an SDK, identity, endpoint or automatic production-statistics refresh.
 `template_series_*` areas describe curated template brand series; they are distinct

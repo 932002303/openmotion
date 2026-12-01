@@ -638,8 +638,10 @@ it('filters brand templates directly and preserves category, search and reset be
   expect(categories.querySelectorAll('button')[1]).toBe(button('TOP 100 brands'));
   expect(cards()).toHaveLength(5);
 
+  const brandCards = () => [...host.querySelectorAll('[data-brand-series]')].map(el => el.getAttribute('data-brand-series'));
+
   await act(async () => button('TOP 100 brands').click());
-  expect(cards()).toEqual(['two', 'one', 'three']);
+  expect(brandCards()).toEqual(['Figma', 'Other']);
   expect(button('TOP 100 brands').getAttribute('aria-pressed')).toBe('true');
   expect(button('All').getAttribute('aria-pressed')).toBe('false');
   expect(host.querySelector('[role=menu]')).toBeNull();
@@ -652,11 +654,11 @@ it('filters brand templates directly and preserves category, search and reset be
   expect(cards()).toEqual(['two', 'one', 'unbranded', 'blank-brand']);
   expect(button('TOP 100 brands').getAttribute('aria-pressed')).toBe('false');
   await act(async () => button('TOP 100 brands').click());
-  expect(cards()).toEqual(['two', 'one', 'three']);
+  expect(brandCards()).toEqual(['Figma', 'Other']);
   expect(button('Product launch films').getAttribute('aria-pressed')).toBe('false');
 
   await search('Ada');
-  expect(cards()).toEqual(['one']);
+  expect(brandCards()).toEqual(['Figma']);
   await act(async () => button('Remove filter TOP 100 brands').click());
   expect(cards()).toEqual(['one', 'unbranded', 'blank-brand']);
   expect(events('ui_click', { element: 'filter_option', filter_value: 'top-100-brands' }).at(-1)).toMatchObject({ selected: false, applied_filter_count: 1 });
@@ -1007,24 +1009,26 @@ it('keeps discovery available while project status prevents editable opening', a
 });
 
 const events = (event: string, match: Record<string, unknown> = {}) => tracked.filter(item => item.event === event && Object.entries(match).every(([key, value]) => item.properties[key] === value)).map(item => item.properties);
-const impressions = () => Observer.instances.filter(item => !item.disconnected && item.options?.threshold === 0.5).at(-1)!;
+const impressions = (target?: Element) => Observer.instances.filter(item => !item.disconnected && item.options?.threshold === 0.5 && (!target || item.elements.includes(target))).at(-1)!;
 const uuid = /^[0-9a-f-]{36}$/;
 it('distinguishes brand-filtered impressions even when all templates have a brand', async () => {
   vi.useFakeTimers();
   try {
     await mount();
-    const card = [host.querySelector('[data-template-id="two"]')!];
-    await act(async () => impressions().emit(1, card));
-    await act(async () => { vi.advanceTimersByTime(1000); });
-    expect(events('surface_view', { area: 'template_card' })).toHaveLength(1);
-
-    await act(async () => button('TOP 100 brands').click());
-    expect(cards()).toEqual(['two', 'one', 'three']);
-    await act(async () => impressions().emit(1, card));
+    const card = host.querySelector('[data-template-id="two"]')!;
+    await act(async () => impressions(card).emit(1, [card]));
     await act(async () => { vi.advanceTimersByTime(1000); });
     expect(events('surface_view', { area: 'template_card' })).toEqual([
       expect.objectContaining({ template_id: 'two', applied_filter_count: 0 }),
-      expect.objectContaining({ template_id: 'two', applied_filter_count: 1 }),
+    ]);
+
+    await act(async () => button('TOP 100 brands').click());
+    const seriesCard = host.querySelector('[data-brand-series="Figma"]')!;
+    expect(seriesCard).not.toBeNull();
+    await act(async () => impressions(seriesCard).emit(1, [seriesCard]));
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    expect(events('surface_view', { area: 'template_series_card' })).toEqual([
+      expect.objectContaining({ series_placement: 'top100', applied_filter_count: 1 }),
     ]);
     for (const item of tracked) expect(validProperties(studioEvents, item.event, item.properties), JSON.stringify(item)).toBe(true);
   } finally { vi.useRealTimers(); }
@@ -1098,19 +1102,19 @@ it('counts a card impression after an unbroken visible second, once per result s
     await mount();
     const seen = () => events('surface_view', { area: 'template_card' });
     const card = (id: string) => [host.querySelector(`[data-template-id="${id}"]`)!];
-    await act(async () => impressions().emit(1, card('two')));
+    await act(async () => impressions(card('two')[0]).emit(1, card('two')));
     await act(async () => { vi.advanceTimersByTime(900); });
-    await act(async () => impressions().emit(0.3, card('two')));
+    await act(async () => impressions(card('two')[0]).emit(0.3, card('two')));
     await act(async () => { vi.advanceTimersByTime(1000); });
     expect(seen()).toHaveLength(0);
-    await act(async () => impressions().emit(1, card('two')));
+    await act(async () => impressions(card('two')[0]).emit(1, card('two')));
     await act(async () => { vi.advanceTimersByTime(1000); });
     expect(seen()).toEqual([{ page_name: 'studio', area: 'template_card', element: 'card', template_id: 'two', resource_kind: 'reference', placement: 'catalog', position: 1, sort: 'recommended', applied_filter_count: 0, library_view_id: expect.any(String), result_set_id: expect.any(String) }]);
     await act(async () => { vi.advanceTimersByTime(3000); });
     expect(seen()).toHaveLength(1);
     await act(async () => button('Sort').click());
     await act(async () => [...host.querySelectorAll<HTMLElement>('[role=menuitemradio]')].find(el => el.textContent === 'Name Z–A')!.click());
-    await act(async () => impressions().emit(1, card('two')));
+    await act(async () => impressions(card('two')[0]).emit(1, card('two')));
     await act(async () => { vi.advanceTimersByTime(1000); });
     expect(seen()).toHaveLength(2);
     expect(seen()[1]).toMatchObject({ template_id: 'two', sort: 'reverse', position: 2 });
@@ -1602,7 +1606,6 @@ it('keeps a delayed handoff result tied to its initiating detail and does not sw
 
 it('preserves the TOP100 detail and return path alongside the regular template handoff', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   sessionStorage.removeItem('motion.template-handoff.preview');
   localStorage.removeItem('openmotion.local-agent-handoff.dismissed');
   try {
@@ -1636,7 +1639,6 @@ it('preserves the TOP100 detail and return path alongside the regular template h
 
 it('copies the selected brand instruction directly and offers manual fallback without opening details', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   try {
     await mount();
     await act(async () => button('TOP 100 brands').click());
@@ -1669,7 +1671,6 @@ it('copies the selected brand instruction directly and offers manual fallback wi
 
 it('attributes the brand timeline, work changes and nested detail actions without inventing template card clicks', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   try {
     await mount();
     await act(async () => button('TOP 100 brands').click());
@@ -1701,18 +1702,17 @@ it('attributes the brand timeline, work changes and nested detail actions withou
 
 it('counts only qualified series impressions, retains their source on direct copy/download and deduplicates on return', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   vi.useFakeTimers();
   try {
     await mount();
     await act(async () => button('TOP 100 brands').click());
     const card = host.querySelector('[data-brand-series="Figma"]')!;
-    await act(async () => impressions().emit(1, [card]));
+    await act(async () => impressions(card).emit(1, [card]));
     await act(async () => { vi.advanceTimersByTime(700); });
-    await act(async () => impressions().emit(.4, [card]));
+    await act(async () => impressions(card).emit(.4, [card]));
     await act(async () => { vi.advanceTimersByTime(1000); });
     expect(events('surface_view', { area: 'template_series_card' })).toHaveLength(0);
-    await act(async () => impressions().emit(1, [card]));
+    await act(async () => impressions(card).emit(1, [card]));
     await act(async () => { vi.advanceTimersByTime(1000); });
     const [seen] = events('surface_view', { area: 'template_series_card' });
     expect(seen).toMatchObject({ series_placement: 'top100', series_rank: 1, series_position: 1 });
@@ -1732,7 +1732,7 @@ it('counts only qualified series impressions, retains their source on direct cop
     const [download] = events('ui_click', { element: 'download_guide' });
     expect(events('resource_download_result')[0]).toMatchObject({ download_attempt_id: download.download_attempt_id, series_view_id: result.series_view_id, delivery_status: 'fetch_failed' });
     await act(async () => button('Close brand story', brand).click());
-    await act(async () => impressions().emit(1, [card]));
+    await act(async () => impressions(card).emit(1, [card]));
     await act(async () => { vi.advanceTimersByTime(1000); });
     expect(events('surface_view', { area: 'template_series_card' })).toHaveLength(1);
     for (const row of tracked) expect(validProperties(studioEvents, row.event, row.properties), JSON.stringify(row)).toBe(true);
@@ -1742,7 +1742,6 @@ it('counts only qualified series impressions, retains their source on direct cop
 
 it('records direct instruction preparation failure and successful download as separate observed results', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   try {
     const catalogueFetch = globalThis.fetch;
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => url.endsWith('/integration') ? new Response('', { status: 503 }) : catalogueFetch(url, init)));
@@ -1768,7 +1767,6 @@ it('records direct instruction preparation failure and successful download as se
 
 it('sends discovery ranking and actual interleaved card position on exposure and opening', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   vi.useFakeTimers();
   try {
     fetchItems(Array.from({ length: 36 }, (_, i) => ({ ...items[i % 3], id: 'rank-' + i, brand: 'Brand ' + Math.floor(i / 3), title: 'Work ' + i, sortOrder: i })));
@@ -1777,7 +1775,7 @@ it('sends discovery ranking and actual interleaved card position on exposure and
     const card = host.querySelector('[data-series-id]')!;
     const position = all.indexOf(card) + 1;
     expect(position).toBeGreaterThanOrEqual(7); expect(position).toBeLessThanOrEqual(9);
-    await act(async () => impressions().emit(1, [card]));
+    await act(async () => impressions(card).emit(1, [card]));
     await act(async () => { vi.advanceTimersByTime(1000); });
     const [seen] = events('surface_view', { area: 'template_series_card' });
     expect(seen).toMatchObject({ series_placement: 'discovery', series_rank: 1, series_position: position, ranking_policy: 'works59-ctr41-v1', ranking_snapshot: 'ctr-20261118-v2' });
@@ -1792,7 +1790,6 @@ it('sends discovery ranking and actual interleaved card position on exposure and
 
 it('opens the same filtered brand collection shown on its TOP 100 card', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   try {
     await mount();
     await act(async () => button('TOP 100 brands').click());
@@ -1810,7 +1807,6 @@ it('opens the same filtered brand collection shown on its TOP 100 card', async (
 
 it('reports a one-based series position when a learning example clears the purpose filter', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   try {
     const first = { ...items[0], uses: ['Product launch'], postedAt: '2025-01-01' };
     const example = { ...first, id: 'motion-dfb1a35a-a70e-489f-8e02-b74068fc0b8c', title: 'Design feature example', uses: ['Product demo'], sortOrder: 3, postedAt: '2025-02-01' };
@@ -1836,7 +1832,6 @@ it('reports a one-based series position when a learning example clears the purpo
 
 it('does not keep the compare exclusion when reopening the library', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   try {
     let setOpen!: React.Dispatch<React.SetStateAction<boolean>>;
     function ReopenLibrary() {
@@ -1860,7 +1855,6 @@ it('does not keep the compare exclusion when reopening the library', async () =>
 
 it('localizes the brand intro, series controls, and filmstrip accessibility labels', async () => {
   const previous = location.href;
-  history.replaceState({}, '', '/?brandStoriesPreview=1');
   try {
     await mount('ja');
     await act(async () => button(translate('ja', 'TOP 100 brands')).click());
