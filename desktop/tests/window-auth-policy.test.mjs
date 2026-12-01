@@ -783,20 +783,20 @@ test('K3 DesktopAuthHandoffManager resolves studioOrigin dynamically after signe
 
 test('K2 billing query params stay external during auth fallback and privileged IPC is denied on /auth/* or during fallback', () => {
   const policyConfig = {
-    studioOrigin: 'https://app.open-design.ai',
+    studioOrigin: 'https://apps.open-design.ai',
     channel: 'stable',
     windowPolicy: {
-      allowedPopupOrigins: ['https://app.open-design.ai'],
-      allowedAuthOrigins: ['https://app.open-design.ai', 'https://accounts.open-design.ai'],
+      allowedPopupOrigins: ['https://apps.open-design.ai'],
+      allowedAuthOrigins: ['https://apps.open-design.ai', 'https://accounts.open-design.ai'],
       allowBlankPopups: true,
     },
     inWindowAuthFallbackActive: true,
   };
 
   for (const billingQueryUrl of [
-    'https://app.open-design.ai/settings?billing=plan',
+    'https://apps.open-design.ai/settings?billing=plan',
     'https://accounts.open-design.ai/account?checkout=pro',
-    'https://app.open-design.ai/home?upgrade=1',
+    'https://apps.open-design.ai/home?upgrade=1',
   ]) {
     const decision = evaluateNavigationPolicy(billingQueryUrl, policyConfig);
     assert.equal(decision.action, 'deny', billingQueryUrl);
@@ -804,24 +804,24 @@ test('K2 billing query params stay external during auth fallback and privileged 
     assert.equal(decision.isBillingOrAccountPortal, true, billingQueryUrl);
   }
 
-  const authFrame = { url: 'https://app.open-design.ai/auth/login', parent: null };
+  const authFrame = { url: 'https://apps.open-design.ai/auth/login', parent: null };
   const authWin = { webContents: { id: 42, mainFrame: authFrame } };
   assert.equal(
     authorizePrivilegedIpcSender(
       { sender: authWin.webContents, senderFrame: authFrame },
-      { mainWindow: authWin, studioOrigin: 'https://app.open-design.ai', channel: 'stable' },
+      { mainWindow: authWin, studioOrigin: 'https://apps.open-design.ai', channel: 'stable' },
     ).ok,
     false,
   );
 
-  const studioFrame = { url: 'https://app.open-design.ai/mcp-setup', parent: null };
+  const studioFrame = { url: 'https://apps.open-design.ai/mcp-setup', parent: null };
   const studioWin = { webContents: { id: 43, mainFrame: studioFrame } };
   assert.equal(
     authorizePrivilegedIpcSender(
       { sender: studioWin.webContents, senderFrame: studioFrame },
       {
         mainWindow: studioWin,
-        studioOrigin: 'https://app.open-design.ai',
+        studioOrigin: 'https://apps.open-design.ai',
         channel: 'stable',
         inWindowAuthFallbackActive: true,
       },
@@ -833,7 +833,7 @@ test('K2 billing query params stay external during auth fallback and privileged 
       { sender: studioWin.webContents, senderFrame: studioFrame },
       {
         mainWindow: studioWin,
-        studioOrigin: 'https://app.open-design.ai',
+        studioOrigin: 'https://apps.open-design.ai',
         channel: 'stable',
         inWindowAuthFallbackActive: false,
       },

@@ -101,8 +101,8 @@ import {
 
 const BASE_TIME_MS = Date.parse('2026-11-23T12:00:00.000Z');
 const HOUR_MS = 3600 * 1000;
-const STUDIO_ORIGIN = 'https://app.open-design.ai';
-const EXPECTED_MCP_URL = 'https://app.open-design.ai/mcp';
+const STUDIO_ORIGIN = 'https://apps.open-design.ai';
+const EXPECTED_MCP_URL = 'https://apps.open-design.ai/mcp';
 
 const tempDirs: string[] = [];
 

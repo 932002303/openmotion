@@ -386,13 +386,13 @@ test('All four shell capability modules (window, updater, diagnostics, account) 
 });
 
 test('authorizePrivilegedIpcSender allows main window + main frame + allowed Studio origin and enforces channel boundaries', () => {
-  const stableWin = makeWindowMock(10, 'https://app.open-design.ai/projects/abc');
+  const stableWin = makeWindowMock(10, 'https://apps.open-design.ai/projects/abc');
   const stableOk = authorizePrivilegedIpcSender(
     { sender: stableWin.webContents, senderFrame: stableWin.mainFrame },
     { mainWindow: stableWin, channel: 'stable' },
   );
   assert.equal(stableOk.ok, true);
-  assert.equal(stableOk.origin, 'https://app.open-design.ai');
+  assert.equal(stableOk.origin, 'https://apps.open-design.ai');
   assert.equal(stableOk.webContentsId, 10);
 
   const testWin = makeWindowMock(11, `${DEFAULT_STUDIO_URLS.test}/workspace`);

@@ -1,14 +1,14 @@
 {
-  "studioUrl": "https://app.open-design.ai",
+  "studioUrl": "https://apps.open-design.ai",
   "allowedOrigins": [
-    "https://app.open-design.ai"
+    "https://apps.open-design.ai"
   ],
   "windowPolicy": {
     "allowedPopupOrigins": [
-      "https://app.open-design.ai"
+      "https://apps.open-design.ai"
     ],
     "allowedAuthOrigins": [
-      "https://app.open-design.ai"
+      "https://apps.open-design.ai"
     ],
     "allowBlankPopups": true
   },
