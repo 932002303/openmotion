@@ -3,8 +3,10 @@ import type { DirectoryModel, ModelKind, ProviderConnection, ProviderDirectory }
 import type { GatewayStatus, Model } from '../../../shared/gateway';
 import { gatewayRequest, type CloudApiError } from './gatewayClient';
 
+export type CloudGatewayMode = 'opendesign' | 'mock' | 'comfyui';
+
 export type CloudProviderDirectory = ProviderDirectory & {
-  gatewayMode?: 'opendesign' | 'mock';
+  gatewayMode?: CloudGatewayMode;
   consoleUrl?: string;
   billing?: {
     plan?: string;
@@ -15,7 +17,7 @@ export type CloudProviderDirectory = ProviderDirectory & {
 
 interface CloudCatalogResponse {
   provider?: string;
-  mode?: 'opendesign' | 'mock';
+  mode?: CloudGatewayMode;
   defaults?: Partial<Record<ModelKind, string>>;
   models?: Model[];
   // Legacy ProviderDirectory fields (for mocked tests)
@@ -53,15 +55,18 @@ function normalizeDirectory(
     };
   }
   const models = Array.isArray(catalog.models) ? catalog.models.map(toDirectoryModel) : [];
-  const gatewayProvider = status?.providers?.find(item => item.id === 'opendesign') ?? status?.providers?.[0];
+  const gatewayProviderId = catalog.provider ?? 'opendesign';
+  const isComfyUi = gatewayProviderId === 'comfyui';
+  const gatewayProvider =
+    status?.providers?.find(item => item.id === gatewayProviderId) ?? status?.providers?.[0];
   const provider: ProviderConnection = {
-    id: 'opendesign',
-    label: gatewayProvider?.label ?? 'OpenDesign',
+    id: gatewayProviderId,
+    label: gatewayProvider?.label ?? (isComfyUi ? 'ComfyUI (local)' : 'OpenDesign'),
     protocol: 'media',
     baseUrl: '',
     kinds: ['image', 'video', 'audio'],
     category: 'multimodal',
-    website: 'https://open-design.ai/cloud',
+    website: isComfyUi ? 'https://www.comfy.org/' : 'https://open-design.ai/cloud',
     configured: gatewayProvider?.configured ?? true,
     enabled: gatewayProvider?.enabled ?? true,
     available: gatewayProvider?.available ?? models.length > 0,
@@ -69,9 +74,11 @@ function normalizeDirectory(
     credentialSource: 'environment',
     reason: gatewayProvider?.reason ?? (catalog.mode === 'mock'
       ? 'Local mock model gateway (deterministic fixtures)'
-      : models.length > 0
-        ? 'Unified OpenDesign platform gateway'
-        : 'No media models are currently available for this OpenDesign workspace. Upgrade your plan or sync models.'),
+      : isComfyUi
+        ? 'Local ComfyUI workflow gateway'
+        : models.length > 0
+          ? 'Unified OpenDesign platform gateway'
+          : 'No media models are currently available for this OpenDesign workspace. Upgrade your plan or sync models.'),
   };
   return {
     providers: [provider],

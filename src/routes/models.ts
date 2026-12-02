@@ -10,11 +10,13 @@ import {
   GatewayError,
   buildGatewayStatus,
   gatewayCallContextFromAuth,
+  type GatewayProviderDescriptor,
   type PlatformModelGateway,
 } from '../services/model-gateway.ts';
 import { buildOpenDesignPreviewModels } from '../../shared/opendesign-preview-catalog.ts';
+import { COMFYUI_PROVIDER_REFERENCE } from '../services/comfyui-adapter.ts';
 
-const VALID_DEFAULT_MODEL_REGEX = /^(?:opendesign:)?[a-zA-Z0-9][a-zA-Z0-9._/-]{0,179}$/;
+const VALID_DEFAULT_MODEL_REGEX = /^(?:(?:opendesign|comfyui):)?[a-zA-Z0-9][a-zA-Z0-9._/-]{0,179}$/;
 
 export interface MediaJobPort {
   submitGeneration(auth: AuthContext, input: Record<string, unknown>): Promise<Record<string, unknown>>;
@@ -57,6 +59,18 @@ function handleRouteError(c: { json: (body: unknown, status?: 400 | 401 | 402 | 
  */
 export function createModelRoutes(deps: ModelRoutesDeps): Hono<AuthEnv> {
   const app = new Hono<AuthEnv>();
+
+  // Provider descriptor used for status/readiness surfaces; keeps the OpenDesign
+  // wording for the cloud gateway and switches to ComfyUI wording for local runs.
+  const providerDescriptor: GatewayProviderDescriptor =
+    deps.gateway.providerId === 'comfyui'
+      ? {
+          id: 'comfyui',
+          label: 'ComfyUI (local)',
+          emptyReason:
+            'No local ComfyUI workflows are available. Check COMFYUI_BASE_URL and COMFYUI_WORKFLOW_DIR.',
+        }
+      : { id: 'opendesign', label: 'OpenDesign' };
 
   const loadWorkspaceDefaults = async (workspaceId: string): Promise<WorkspaceDefaultModels> => {
     const ws = await deps.authStore.findWorkspaceById(workspaceId);
@@ -171,7 +185,7 @@ export function createModelRoutes(deps: ModelRoutesDeps): Hono<AuthEnv> {
       if (!auth) {
         const models = await loadPublicModels(c.req.raw.signal);
         return c.json({
-          ...buildGatewayStatus(models, {}, null),
+          ...buildGatewayStatus(models, {}, null, providerDescriptor),
           ...(deps.consoleUrl ? { consoleUrl: deps.consoleUrl } : {}),
         });
       }
@@ -192,7 +206,7 @@ export function createModelRoutes(deps: ModelRoutesDeps): Hono<AuthEnv> {
           }
         : null;
       return c.json({
-        ...buildGatewayStatus(models, defaults, redactedBilling),
+        ...buildGatewayStatus(models, defaults, redactedBilling, providerDescriptor),
         ...(deps.consoleUrl ? { consoleUrl: deps.consoleUrl } : {}),
       });
     } catch (error) {
@@ -253,6 +267,20 @@ export function createModelRoutes(deps: ModelRoutesDeps): Hono<AuthEnv> {
       const auth = getAuthContext(c);
       assertScope(auth, 'assets:read');
       const provider = c.req.param('provider');
+      if (provider === 'comfyui') {
+        if (deps.gateway.providerId !== 'comfyui') {
+          throw new CloudError(
+            'NOT_FOUND',
+            "Provider 'comfyui' is not enabled for this deployment. Set MODEL_GATEWAY_MODE=comfyui to use a local ComfyUI instance.",
+            { status: 404 },
+          );
+        }
+        return c.json({
+          provider: 'comfyui',
+          uri: 'openmotion://workflow/media/comfyui',
+          content: COMFYUI_PROVIDER_REFERENCE,
+        });
+      }
       if (provider !== 'opendesign') {
         throw new CloudError(
           'NOT_FOUND',

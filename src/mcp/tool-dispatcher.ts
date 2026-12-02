@@ -25,6 +25,7 @@ import {
   isCloudError,
 } from '../contracts/errors.ts';
 import type { AppConfig } from '../infra/config.ts';
+import { COMFYUI_PROVIDER_REFERENCE } from '../services/comfyui-adapter.ts';
 import {
   GatewayError,
   buildGatewayStatus,
@@ -723,15 +724,36 @@ export class McpToolDispatcher {
             ...(billing.unavailable ? { unavailable: true } : {}),
           }
         : null;
+      const providerId = this.ports.gateway.providerId;
       return {
-        ...buildGatewayStatus(models, defaults, safeBilling),
-        references: { opendesign: 'openmotion://workflow/media/opendesign' },
+        ...buildGatewayStatus(
+          models,
+          defaults,
+          safeBilling,
+          providerId === 'comfyui'
+            ? {
+                id: 'comfyui',
+                label: 'ComfyUI (local)',
+                emptyReason:
+                  'No local ComfyUI workflows are available. Check COMFYUI_BASE_URL and COMFYUI_WORKFLOW_DIR.',
+              }
+            : { id: 'opendesign', label: 'OpenDesign' },
+        ),
+        references: { [providerId]: 'openmotion://workflow/media/' + providerId },
       };
     }
 
     if (action === 'reference') {
       requireToolScopes(auth, ['assets:read']);
-      const provider = typeof args.provider === 'string' ? args.provider : 'opendesign';
+      const provider =
+        typeof args.provider === 'string' ? args.provider : (this.ports.gateway?.providerId ?? 'opendesign');
+      if (provider === 'comfyui' && this.ports.gateway?.providerId === 'comfyui') {
+        return {
+          provider: 'comfyui',
+          uri: 'openmotion://workflow/media/comfyui',
+          content: COMFYUI_PROVIDER_REFERENCE,
+        };
+      }
       if (provider !== 'opendesign') {
         throw new CloudError(
           'NOT_FOUND',
@@ -774,7 +796,7 @@ export class McpToolDispatcher {
       const offset = typeof args.offset === 'number' ? args.offset : 0;
       const limit = typeof args.limit === 'number' ? args.limit : 100;
       return {
-        provider: 'opendesign',
+        provider: this.ports.gateway.providerId,
         total: filtered.length,
         offset,
         limit,

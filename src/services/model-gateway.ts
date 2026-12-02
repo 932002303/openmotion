@@ -2,6 +2,7 @@ import type { GatewayStatus, Modality, Model } from '../../shared/gateway.ts';
 import type { AuthContext } from '../contracts/auth.ts';
 import type { WorkspaceDefaultModels } from '../db/schema/auth.ts';
 import type { AppConfig } from '../infra/config.ts';
+import { ComfyUiModelGateway, type ComfyUiGatewayOptions } from './comfyui-adapter.ts';
 import { MockModelGateway, type MockModelGatewayOptions } from './mock-model-adapter.ts';
 import { OpenDesignModelGateway, type OpenDesignGatewayOptions } from './opendesign-adapter.ts';
 
@@ -105,9 +106,12 @@ export interface TranscriptSegment {
   readonly text: string;
 }
 
+export type GatewayProviderId = 'opendesign' | 'comfyui';
+export type GatewayMode = 'opendesign' | 'mock' | 'comfyui';
+
 export interface PlatformModelGateway {
-  readonly providerId: 'opendesign';
-  readonly mode: 'opendesign' | 'mock';
+  readonly providerId: GatewayProviderId;
+  readonly mode: GatewayMode;
   listMediaModels(ctx: GatewayCallContext, options?: { refresh?: boolean }): Promise<Model[]>;
   listLinkModels?(ctx: GatewayCallContext): Promise<LinkModelEntry[]>;
   uploadReference(
@@ -239,6 +243,7 @@ export function buildGatewayPollError(input: {
 export interface CreateGatewayOptions {
   opendesign?: Partial<OpenDesignGatewayOptions>;
   mock?: MockModelGatewayOptions;
+  comfyui?: Partial<ComfyUiGatewayOptions>;
 }
 
 export function createPlatformModelGateway(
@@ -250,12 +255,23 @@ export function createPlatformModelGateway(
     | 'OPENDESIGN_S2S_API_KEY'
     | 'OPENDESIGN_ASR_URL'
     | 'OPENDESIGN_BILLING_SYNC_ENABLED'
+    | 'COMFYUI_BASE_URL'
+    | 'COMFYUI_WORKFLOW_DIR'
+    | 'COMFYUI_REQUEST_TIMEOUT_MS'
   > &
     Partial<Pick<AppConfig, 'OPENDESIGN_INTERNAL_API_TOKEN'>>,
   options: CreateGatewayOptions = {},
 ): PlatformModelGateway {
   if (config.MODEL_GATEWAY_MODE === 'mock') {
     return new MockModelGateway(options.mock);
+  }
+  if (config.MODEL_GATEWAY_MODE === 'comfyui') {
+    return new ComfyUiModelGateway({
+      baseUrl: config.COMFYUI_BASE_URL,
+      workflowDir: config.COMFYUI_WORKFLOW_DIR,
+      requestTimeoutMs: config.COMFYUI_REQUEST_TIMEOUT_MS,
+      ...options.comfyui,
+    });
   }
   const internalToken = config.OPENDESIGN_INTERNAL_API_TOKEN ?? config.OPENDESIGN_S2S_API_KEY;
   if (!internalToken) {
@@ -276,10 +292,20 @@ export function createPlatformModelGateway(
   });
 }
 
+export interface GatewayProviderDescriptor {
+  readonly id: GatewayProviderId;
+  readonly label: string;
+  /** Overrides the default availability reason when the provider has no models. */
+  readonly emptyReason?: string;
+}
+
+const DEFAULT_PROVIDER: GatewayProviderDescriptor = { id: 'opendesign', label: 'OpenDesign' };
+
 export function buildGatewayStatus(
   models: readonly Model[],
   defaultModels: WorkspaceDefaultModels,
   billing?: GatewayBillingSummary | null,
+  provider: GatewayProviderDescriptor = DEFAULT_PROVIDER,
 ): GatewayStatus {
   const modalities: readonly Modality[] = ['image', 'video', 'audio'];
   const capabilities = modalities.map((modality) => {
@@ -304,16 +330,19 @@ export function buildGatewayStatus(
 
   const reason =
     models.length > 0
-      ? 'Unified OpenDesign platform gateway'
+      ? provider.id === 'opendesign'
+        ? 'Unified OpenDesign platform gateway'
+        : provider.label + ' media gateway'
       : billing?.mediaEntitlement === 'not-included'
         ? 'Your current OpenDesign plan does not include multimodal media models. Upgrade to Plus or higher.'
-        : 'No media models are currently available for this OpenDesign workspace. Upgrade your plan or sync models.';
+        : (provider.emptyReason ??
+          'No media models are currently available for this OpenDesign workspace. Upgrade your plan or sync models.');
 
   return {
     providers: [
       {
-        id: 'opendesign',
-        label: 'OpenDesign',
+        id: provider.id,
+        label: provider.label,
         enabled: true,
         configured: true,
         available: models.length > 0,

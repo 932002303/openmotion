@@ -108,7 +108,12 @@ const rawConfigSchema = z.object({
   OAUTH_DCR_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).max(1000).default(30),
 
   // Unified OpenDesign Model Gateway & AMR Identity
-  MODEL_GATEWAY_MODE: z.enum(['opendesign', 'mock']).default('opendesign'),
+  MODEL_GATEWAY_MODE: z.enum(['opendesign', 'mock', 'comfyui']).default('opendesign'),
+  // Local ComfyUI media provider (MODEL_GATEWAY_MODE=comfyui). Loopback by design:
+  // the adapter talks to ComfyUI over plain HTTP and never leaves the host.
+  COMFYUI_BASE_URL: z.string().url().default('http://127.0.0.1:8188'),
+  COMFYUI_WORKFLOW_DIR: optionalNonEmptyString,
+  COMFYUI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(30_000),
   OPENDESIGN_API_URL: z.string().url().default('https://amr-api.open-design.ai'),
   OPENDESIGN_LINK_URL: z.string().url().default('https://amr-link.open-design.ai'),
   // OpenDesign web console that account/plan links open; non-production environments point at their own console.

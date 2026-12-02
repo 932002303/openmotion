@@ -26,6 +26,7 @@ import { RedisEventBus, createRedisClient } from '../infra/redis.ts';
 import { ShutdownCoordinator } from '../infra/shutdown.ts';
 import { StorageService } from '../infra/storage.ts';
 import { RedisCatalogFilmstripBakeState } from '../services/catalog-filmstrip-autobake.ts';
+import { createPlatformModelGateway } from '../services/model-gateway.ts';
 import { processBlobGcJob } from './blob-gc.ts';
 import {
   processMediaGenerateJob,
@@ -73,6 +74,10 @@ const MINIMAL_MOCK_PNG = Buffer.from(
  * Wave 2C injects the full `OpenDesignModelGateway` / `MockModelGateway` from `auth-mcp-gateway`.
  */
 function createFallbackWorkerModelGateway(config: AppConfig): PlatformModelGateway {
+  if (config.MODEL_GATEWAY_MODE === 'comfyui') {
+    // ComfyUI needs no credentials, so the real adapter can always be constructed here.
+    return createPlatformModelGateway(config);
+  }
   if (config.MODEL_GATEWAY_MODE === 'mock') {
     return {
       providerId: 'opendesign',

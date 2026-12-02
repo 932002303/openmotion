@@ -583,6 +583,8 @@ function createCloudMediaJobsPort(deps: {
   eventBus: Pick<RedisEventBus, 'publish'>;
   assets: AssetLibraryService;
   cloudTracking?: CloudTrackingHandle;
+  /** Gateway provider id used to build fully-qualified model ids in job payloads. */
+  providerId?: string;
 }): MediaJobPort & {
   handleMediaAction(auth: AuthContext, args: Record<string, unknown>): Promise<Record<string, unknown>>;
 } {
@@ -604,8 +606,9 @@ function createCloudMediaJobsPort(deps: {
           : modality === 'audio'
             ? 'text-to-audio'
             : 'text-to-image';
+    const providerId = deps.providerId ?? 'opendesign';
     const modelId = typeof input.modelId === 'string' ? input.modelId : 'unknown';
-    const fullModelId = modelId.startsWith('opendesign:') ? modelId : `opendesign:${modelId}`;
+    const fullModelId = modelId.startsWith(providerId + ':') ? modelId : `${providerId}:${modelId}`;
     const resultLibraryAssets = Array.isArray(result.libraryAssets)
       ? result.libraryAssets.flatMap((entry) => {
           if (!entry || typeof entry !== 'object') return [];
@@ -631,13 +634,13 @@ function createCloudMediaJobsPort(deps: {
       stage: row.stage ?? row.state,
       phase: row.stage ?? row.state,
       progress: Number(row.progress ?? 0),
-      provider: 'opendesign',
+      provider: providerId,
       modality,
       mode,
       modelId,
       model: {
         id: fullModelId,
-        provider: 'opendesign',
+        provider: providerId,
         modelId,
         label: modelId,
         modality,
@@ -700,7 +703,7 @@ function createCloudMediaJobsPort(deps: {
     if (!rawModel) {
       throw new CloudError('INVALID_ARGUMENT', 'model is required', { status: 400, applied: false });
     }
-    const modelId = rawModel.replace(/^opendesign:/, '');
+    const modelId = rawModel.replace(/^(?:opendesign|comfyui):/, '');
     const mode =
       input.mode === 'text-to-image' ||
       input.mode === 'text-to-video' ||
@@ -2353,7 +2356,10 @@ export function createApiApp(deps: CreateApiAppDeps): {
     eventBus,
     config,
   });
-  const mediaJobs = createCloudMediaJobsPort({ db, queues, eventBus, assets, cloudTracking });
+  const mediaJobs = createCloudMediaJobsPort({
+    db, queues, eventBus, assets, cloudTracking,
+    providerId: gateway.providerId,
+  });
 
   const mcpDispatcher = new McpToolDispatcher(
     config,

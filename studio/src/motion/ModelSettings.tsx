@@ -50,6 +50,7 @@ export function ModelSettings({
   const provider = data?.providers.find(item => item.id === 'opendesign') ?? data?.providers[0];
   const models = data?.models ?? [];
   const isMockGateway = data?.gatewayMode === 'mock';
+  const isComfyUiGateway = data?.gatewayMode === 'comfyui';
 
   async function syncCatalog() {
     setBusy(true);
@@ -97,8 +98,10 @@ export function ModelSettings({
             <div className="om-provider-heading">
               <ProviderAvatar name={provider.label} provider={provider} />
               <div>
-                <h1 className="om-title">{t('OpenDesign Model Gateway')}</h1>
-                <span className="om-muted">{t('Unified platform media generation · No BYOK API keys required')}</span>
+                <h1 className="om-title">{t(isComfyUiGateway ? 'Local ComfyUI Model Gateway' : 'OpenDesign Model Gateway')}</h1>
+                <span className="om-muted">{t(isComfyUiGateway
+                  ? 'Local ComfyUI workflows · Generation runs on this machine'
+                  : 'Unified platform media generation · No BYOK API keys required')}</span>
               </div>
             </div>
             <div className="om-settings-actions">
@@ -122,6 +125,18 @@ export function ModelSettings({
               </div>
               <p className="om-muted">
                 {t('Media generation returns deterministic local fixture assets (PNG image, MP4 video, WAV audio) without external API calls or billing. Configure MODEL_GATEWAY_MODE=opendesign with platform credentials for live models.')}
+              </p>
+            </section>
+          )}
+
+          {isComfyUiGateway && (
+            <section className="om-card om-card-stack" role="status" data-comfyui-gateway="true">
+              <div className="om-settings-row">
+                <h2 className="om-subtitle">{t('Local ComfyUI gateway')}</h2>
+                <span className="om-badge" data-active="true">MODEL_GATEWAY_MODE=comfyui</span>
+              </div>
+              <p className="om-muted">
+                {t('Media generation is executed by the ComfyUI instance configured in COMFYUI_BASE_URL. Every model below is a ComfyUI workflow template; drop extra workflow JSON files into COMFYUI_WORKFLOW_DIR to add your own.')}
               </p>
             </section>
           )}
